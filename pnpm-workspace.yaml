@@ -1,3 +1,9 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+# Parches de seguridad en dependencias de desarrollo (eslint y la CLI de
+# Capacitor) mientras sus autores no los adoptan. Quitar cuando lo hagan.
+overrides:
+  cross-spawn@<7.1.1: 7.1.2
+  tar@<8.0.2: 8.0.5
