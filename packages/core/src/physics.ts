@@ -12,6 +12,9 @@ import type { TableSpec } from "./table.js";
  * - Solo + - * / y Math.sqrt: el mismo tiro da el mismo resultado, bit a bit,
  *   en el servidor, en el navegador y en las repeticiones.
  * - Masa 1 para todas las bolas de una mesa; momento de inercia 2/5·R².
+ * - Salto: con el taco inclinado, la blanca rebota en la pizarra y vuela (z,
+ *   vz). En el aire no la frena el paño, pasa por encima de las bolas que no
+ *   alcanza y no cae en una tronera; al caer rebota y se asienta.
  */
 
 export const STEP = 1 / 480;
@@ -28,6 +31,9 @@ export interface Ball {
   wx: number;
   wy: number;
   wz: number;
+  /** Altura sobre el paño (salto), en metros. */
+  z: number;
+  vz: number;
   onTable: boolean;
 }
 
@@ -74,11 +80,31 @@ export const MAX_ELEVATION = 70;
 export const MAX_TIP_OFFSET = 0.5;
 /** Desvío de la blanca por efecto lateral, en radianes aproximados con efecto 1. */
 const SQUIRT = 0.035;
+/** Por debajo de esta inclinación el golpe no despega la bola. */
+export const SALTO_DESDE = 15;
+const SIN_SALTO_DESDE = 0.25881904510252074; // sin 15°
+/** Qué parte de la componente vertical del golpe vuelve como rebote en la pizarra. */
+const REBOTE_PIZARRA = 0.4;
+/** Rebote de la bola al caer sobre el paño, y velocidad mínima para seguir rebotando. */
+const REBOTE_PANO = 0.5;
+const VZ_MINIMA = 0.25;
 
 export function createWorld(table: TableSpec, balls: readonly BallInit[]): World {
   return {
     table,
-    balls: balls.map((b) => ({ id: b.id, x: b.x, y: b.y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, onTable: true })),
+    balls: balls.map((b) => ({
+      id: b.id,
+      x: b.x,
+      y: b.y,
+      vx: 0,
+      vy: 0,
+      wx: 0,
+      wy: 0,
+      wz: 0,
+      z: 0,
+      vz: 0,
+      onTable: true,
+    })),
     step: 0,
     events: [],
   };
@@ -148,10 +174,33 @@ export function strike(w: World, shot: Shot, cueId = 0): void {
   cue.wx = k * (across * nx + along * dx);
   cue.wy = k * (across * ny + along * dy);
   cue.wz = k * ce * s;
+  // Golpe hacia abajo: la bola rebota en la pizarra y salta. Con efecto lateral
+  // el impulso pasa de lado y se va en giro (massé), no en rebote.
+  const centrado = 1 - (shot.side < 0 ? -shot.side : shot.side);
+  cue.z = 0;
+  cue.vz = se > SIN_SALTO_DESDE ? REBOTE_PIZARRA * V * (se - SIN_SALTO_DESDE) * centrado * centrado : 0;
+}
+
+/** Si la bola va por el aire. */
+export const enElAire = (b: Ball): boolean => b.z > 0 || b.vz !== 0;
+
+/** Vuelo durante `dt`: gravedad, y rebote al tocar el paño. */
+function volar(b: Ball, dt: number): void {
+  const z = b.z + b.vz * dt - 0.5 * GRAVITY * dt * dt;
+  const vz = b.vz - GRAVITY * dt;
+  if (z > 0) {
+    b.z = z;
+    b.vz = vz;
+    return;
+  }
+  // Tocó el paño dentro del paso: rebota (o se queda si ya va despacio).
+  const caida = -vz;
+  b.z = 0;
+  b.vz = caida * REBOTE_PANO > VZ_MINIMA ? caida * REBOTE_PANO : 0;
 }
 
 export function isMoving(b: Ball): boolean {
-  return b.onTable && (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0 || b.wz !== 0);
+  return b.onTable && (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0 || b.wz !== 0 || enElAire(b));
 }
 
 export function atRest(w: World): boolean {
@@ -251,6 +300,9 @@ function findHit(w: World, limit: number): Hit | null {
       const B = balls[j]!;
       if (!B.onTable) continue;
       if (!movingA && B.vx === 0 && B.vy === 0) continue;
+      // Una bola que va por encima de la otra no la toca.
+      const dz = A.z - B.z;
+      if (dz >= 2 * R || dz <= -2 * R) continue;
       const t = timeToReach(B.x - A.x, B.y - A.y, B.vx - A.vx, B.vy - A.vy, 2 * R);
       if (t < bestT) {
         best = { t, kind: "ball", i, j };
@@ -465,9 +517,11 @@ function advance(w: World, t: number): void {
 }
 
 function checkPockets(w: World): void {
-  const { width: W, height: H, pockets } = w.table;
+  const { width: W, height: H, pockets, ballRadius: R } = w.table;
   for (const b of w.balls) {
     if (!b.onTable) continue;
+    // En el aire pasa por encima de la tronera.
+    if (b.z > R) continue;
     const outside = b.x < 0 || b.y < 0 || b.x > W || b.y > H;
     let bestP = -1;
     let bestD = Infinity;
@@ -483,7 +537,7 @@ function checkPockets(w: World): void {
     const inside = bestP >= 0 && bestD < pockets[bestP]!.radius * pockets[bestP]!.radius;
     if (outside || inside) {
       b.onTable = false;
-      b.vx = b.vy = b.wx = b.wy = b.wz = 0;
+      b.vx = b.vy = b.wx = b.wy = b.wz = b.z = b.vz = 0;
       w.events.push({ kind: "pocket", step: w.step, ball: b.id, pocket: bestP });
     }
   }
@@ -494,7 +548,12 @@ const MAX_HITS_PER_STEP = 64;
 /** Avanza el mundo un paso fijo. */
 export function stepWorld(w: World): void {
   const { ballRadius: R, cloth } = w.table;
-  for (const b of w.balls) if (isMoving(b)) applyCloth(b, R, cloth, STEP);
+  for (const b of w.balls) {
+    if (!isMoving(b)) continue;
+    // En el aire no hay paño que frene ni haga rodar.
+    if (enElAire(b)) volar(b, STEP);
+    else applyCloth(b, R, cloth, STEP);
+  }
   let rem = STEP;
   for (let n = 0; n < MAX_HITS_PER_STEP; n++) {
     const hit = findHit(w, rem);
@@ -525,7 +584,7 @@ export function runUntilRest(w: World, onStep?: (w: World) => void): ShotResult 
   const first = w.step;
   while (!atRest(w)) {
     if (w.step - first >= MAX_STEPS) {
-      for (const b of w.balls) b.vx = b.vy = b.wx = b.wy = b.wz = 0;
+      for (const b of w.balls) b.vx = b.vy = b.wx = b.wy = b.wz = b.z = b.vz = 0;
       break;
     }
     stepWorld(w);
@@ -564,6 +623,7 @@ export function worldHash(w: World): string {
     num(b.onTable ? 1 : 0);
     num(b.x);
     num(b.y);
+    num(b.z);
   }
   num(w.step);
   return h.toString(16).padStart(8, "0");

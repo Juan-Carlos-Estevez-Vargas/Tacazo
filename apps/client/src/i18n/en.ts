@@ -2,6 +2,7 @@ import type { Mensajes } from "./es.js";
 
 export const en: Mensajes = {
   html: {
+    vista3d: "3D view",
     chat: "Chat",
     chatEscribe: "Type…",
     chatEnviar: "Send",
@@ -123,6 +124,7 @@ export const en: Mensajes = {
     serie: (n: number) => `Run of ${n}`,
   },
   juego: {
+    sin3d: "Your device can't show the 3D view.",
     saque: "Your break. You can move the cue ball behind the line.",
     tuTurno: "Your turn.",
     turnoDe: (nombre) => `${nombre}'s turn…`,

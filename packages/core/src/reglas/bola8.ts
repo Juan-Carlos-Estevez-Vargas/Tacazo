@@ -221,7 +221,7 @@ export function placeCueBall(w: World, hand: BallInHand, x: number, y: number): 
   if (!cue) throw new Error("No hay blanca");
   cue.x = x;
   cue.y = y;
-  cue.vx = cue.vy = cue.wx = cue.wy = cue.wz = 0;
+  cue.vx = cue.vy = cue.wx = cue.wy = cue.wz = cue.z = cue.vz = 0;
   cue.onTable = true;
 }
 
@@ -244,7 +244,7 @@ export function spotBall(w: World, id: number): void {
   }
   b.x = x;
   b.y = footSpot.y;
-  b.vx = b.vy = b.wx = b.wy = b.wz = 0;
+  b.vx = b.vy = b.wx = b.wy = b.wz = b.z = b.vz = 0;
   b.onTable = true;
 }
 

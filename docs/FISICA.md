@@ -18,7 +18,8 @@ tiro y las repeticiones se pueden volver a simular.
 
 ## Modelo
 
-Cada bola tiene posición, velocidad `(vx, vy)` y giro `(wx, wy, wz)`. Todas
+Cada bola tiene posición, velocidad `(vx, vy)`, giro `(wx, wy, wz)` y, para
+los saltos, altura `z` y velocidad vertical `vz`. Todas
 pesan lo mismo (masa 1) y su momento de inercia es 2/5·R².
 
 | Fase | Qué pasa | Dónde |
@@ -28,6 +29,7 @@ pesan lo mismo (masa 1) y su momento de inercia es 2/5·R².
 | Rodadura | Frena con μ = 0,01; el giro sigue a la velocidad | `applyCloth()` |
 | Efecto lateral | `wz` se frena a 10 rad/s² | `applyCloth()` |
 | Curva (massé) | Con el taco inclinado y efecto lateral, parte del giro queda sobre el eje de avance y el paño curva la trayectoria | sale sola del deslizamiento |
+| Salto | Con el taco inclinado más de 15°, la parte del golpe que va hacia abajo rebota en la pizarra: `vz = 0,4·V·(sin e − sin 15°)`, menos cuanto más efecto lateral (ese impulso se va en giro: massé). En el aire no frena el paño, la bola pasa por encima de las que no alcanza (diferencia de altura ≥ 2R) y no cae en una tronera; al caer rebota con 0,5 hasta que va a menos de 0,25 m/s. Las bandas siempre la detienen | `strike()`, `volar()` |
 | Choque bola-bola | Restitución 0,95 y rozamiento 0,06 entre bolas (el efecto lateral "empuja" la bola golpeada) | `collideBalls()` |
 | Grupo de bolas que se tocan | En el triángulo los contactos se solapan en el tiempo. Se simulan con resortes amortiguados en micro pasos (contacto de 0,2 ms) para que el saque abra la mesa como en la realidad | `collideCluster()` |
 | Banda | Restitución 0,75 y rozamiento 0,2: el efecto lateral cambia el ángulo de salida. La banda se come el giro de rodadura hacia ella | `collideWall()` |

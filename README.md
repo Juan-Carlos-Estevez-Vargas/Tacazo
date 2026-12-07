@@ -54,14 +54,14 @@ de otros juegos; las reglas del billar son de dominio público.
 | Lanzamiento | Web, Play Store y App Store, versión 1.0.0 | 6 |
 | Más pool | Bola 9 y bola 10, torneos de 8 y 16, temporadas, amigos, clubes, espectador con retraso y repeticiones compartidas (listos) | 7 |
 | Nuevas mesas | Carambola libre y a 3 bandas, snooker (listas) | 8 |
-| Más adelante | Vista 3D, salto y massé; tienda con dinero real | 9 y 10 |
+| Más adelante | Vista 3D, salto y massé (listos); tienda con dinero real | 9 y 10 |
 
 ## Tecnologías
 
 | Capa | Tecnología |
 | --- | --- |
 | Motor y reglas | TypeScript (`packages/core`), sin dependencias del navegador |
-| Interfaz | Vite + TypeScript + PixiJS; React solo para menús |
+| Interfaz | Vite + TypeScript + PixiJS; three.js para la vista 3D opcional |
 | Servidor de partidas | Node.js + `ws` (WebSocket, salas autoritativas) |
 | API | Node.js + Fastify + Zod |
 | Base de datos | PostgreSQL (Neon) y Redis |

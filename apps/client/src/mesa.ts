@@ -24,6 +24,19 @@ export interface OpcionesMesa {
 /** Colores del snooker de la amarilla (16) a la negra (21). */
 const COLORES_SNOOKER = ["#e9c21a", "#1d8a4e", "#7a4a26", "#1f4fbf", "#e98aa8", "#111111"] as const;
 
+/** Cómo se ve una bola: color, si es rayada y si lleva número. La usan la vista 2D y la 3D. */
+export function aspectoBola(
+  id: number,
+  estilo: EstiloBolas,
+): { color: string; raya: boolean; numero: boolean } {
+  if (id === 0) return { color: COLORES.marfil, raya: false, numero: false };
+  if (estilo === "carambola") return { color: id === 1 ? "#f2c40f" : "#c8231d", raya: false, numero: false };
+  if (estilo === "snooker")
+    return { color: id <= 15 ? "#b3201b" : COLORES_SNOOKER[id - 16]!, raya: false, numero: false };
+  const raya = id > 8;
+  return { color: BOLAS_POOL[(raya ? id - 9 : id - 1) % 8]!, raya, numero: true };
+}
+
 /**
  * Dibuja la mesa con PixiJS. Trabaja en metros (origen abajo a la izquierda,
  * y hacia arriba) y convierte a píxeles. En pantallas verticales gira la mesa
@@ -53,6 +66,10 @@ export class VistaMesa {
     this.mesa = mesa;
     this.opciones = opciones;
     this.ajustar();
+  }
+
+  get estilo(): EstiloBolas {
+    return this.opciones.estilo;
   }
 
   get tabla(): TableSpec {
@@ -180,15 +197,11 @@ export class VistaMesa {
       // El punto de tiza del logo.
       g.circle(-R * 0.35, R * 0.35, R * 0.16).fill(COLORES.tiza);
       c.addChild(g);
-    } else if (estilo === "carambola") {
-      g.circle(0, 0, R).fill(id === 1 ? "#f2c40f" : "#c8231d");
-      c.addChild(g);
-    } else if (estilo === "snooker") {
-      g.circle(0, 0, R).fill(id <= 15 ? "#b3201b" : COLORES_SNOOKER[id - 16]!);
+    } else if (estilo !== "pool") {
+      g.circle(0, 0, R).fill(aspectoBola(id, estilo).color);
       c.addChild(g);
     } else {
-      const raya = id > 8;
-      const color = BOLAS_POOL[(raya ? id - 9 : id - 1) % 8]!;
+      const { raya, color } = aspectoBola(id, estilo);
       g.circle(0, 0, R).fill(raya ? COLORES.marfil : color);
       if (raya) {
         const banda = new Graphics().rect(-R, -R * 0.55, 2 * R, R * 1.1).fill(color);
@@ -214,7 +227,7 @@ export class VistaMesa {
   }
 
   /** Coloca las bolas. Las que no están en la mesa se esconden. */
-  ponerBolas(bolas: readonly { id: number; x: number; y: number; onTable: boolean }[]): void {
+  ponerBolas(bolas: readonly { id: number; x: number; y: number; z?: number; onTable: boolean }[]): void {
     // Las bolas de otro modo de juego (que ya no existen) también se esconden.
     for (const [id, c] of this.bolas) if (!bolas.some((b) => b.id === id)) c.visible = false;
     for (const b of bolas) {
@@ -222,6 +235,8 @@ export class VistaMesa {
       c.visible = b.onTable;
       const p = this.px(b);
       c.position.set(p.x, p.y);
+      // En el aire (salto) se ve más grande, como más cerca de la cámara.
+      c.scale.set(1 + Math.min(0.6, (b.z ?? 0) / (4 * this.mesa.ballRadius)));
       // Las bolas no giran con la mesa: los números se leen siempre derechos.
       c.rotation = -this.marco.rotation;
     }

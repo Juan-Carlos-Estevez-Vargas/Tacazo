@@ -26,7 +26,7 @@ import {
   type World,
 } from "@tacazo/core";
 import type { FederatedPointerEvent } from "pixi.js";
-import { trazarGuia } from "./guia.js";
+import { trazarGuia, type Guia } from "./guia.js";
 import { BOLAS_POOL } from "./marca.js";
 import { VistaMesa, type OpcionesMesa, type PuntoMesa } from "./mesa.js";
 import {
@@ -45,6 +45,7 @@ import { prepararHistorial } from "./historial.js";
 import { prepararTorneo } from "./torneo.js";
 import { prepararSocial, repeticionCompartida, textoEvento } from "./social.js";
 import { prepararChat, type Chat } from "./chat.js";
+import type { Vista3D } from "./vista3d.js";
 import { pedirAceptacion, prepararMisDatos } from "./legal.js";
 import { Red, asientoGuardado, crearSala, unirseSala, urlServidor, type Asiento } from "./red.js";
 import { Grabacion, eventosEnTiempo } from "./reproduccion.js";
@@ -145,6 +146,8 @@ export class Juego {
   private torneo: { abrir(): Promise<void> } | null = null;
   private social: { actualizar(): void } | null = null;
   private chat: Chat | null = null;
+  private vista3d: Vista3D | null = null;
+  private quiere3d = false;
   /** La partida en red es de un torneo (cambia el texto de espera). */
   private enTorneo = false;
   /** Ya se revisó en esta visita que aceptó las versiones vigentes. */
@@ -270,6 +273,49 @@ export class Juego {
   private ponerModo(id: ModoId): void {
     this.juegoId = id;
     this.vista.cambiarMesa(this.juego.mesa, opcionesMesa(id, this.juego));
+    this.vista3d?.cambiarMesa(this.juego.mesa, this.vista.estilo);
+  }
+
+  /** Carga la vista 3D la primera vez que se pide (three.js va en otro archivo). */
+  private async preparar3d(): Promise<void> {
+    if (this.quiere3d && !this.vista3d) {
+      try {
+        const { Vista3D } = await import("./vista3d.js");
+        const v = new Vista3D($("mesa"));
+        v.lienzo.setAttribute("aria-label", msg().html.mesa);
+        v.alGirar = (d) => {
+          if (!this.miTurno) return;
+          this.angulo += d;
+          this.enviarApuntado();
+          this.redibujar();
+        };
+        v.cambiarMesa(this.juego.mesa, this.vista.estilo);
+        this.vista3d = v;
+      } catch {
+        this.quiere3d = false;
+        $("vista-3d").setAttribute("aria-pressed", "false");
+        this.aviso(msg().juego.sin3d);
+        return;
+      }
+    }
+    this.redibujar();
+  }
+
+  /**
+   * Muestra la vista 3D si se pidió. Para colocar la blanca o cantar tronera se
+   * vuelve a la 2D, que es donde se toca la mesa.
+   */
+  private pintar3d(guia: Guia | null): void {
+    const v = this.vista3d;
+    if (!v) return;
+    const tocarMesa =
+      this.miTurno && (this.estado.ballInHand !== "no" || (this.hayQueCantar && this.cantada === null));
+    v.visible = this.quiere3d && !tocarMesa;
+    if (!v.visible) return;
+    v.ponerBolas(this.mundo.balls);
+    const c = this.blanca;
+    const apuntando = (this.miTurno || this.fase === "rival") && c.onTable;
+    v.apuntar(apuntando ? c : null, this.angulo, guia?.fantasma ?? null, this.potencia);
   }
 
   /** La bola con la que tira el jugador en turno (en carambola, cada uno la suya). */
@@ -841,6 +887,18 @@ export class Juego {
     selector.addEventListener("change", () => void cambiarIdioma(selector.value as Idioma));
 
     // Bolas con número en el marcador (ayuda a quien confunde colores).
+    const boton3d = $<HTMLButtonElement>("vista-3d");
+    const pintarBoton3d = () => boton3d.setAttribute("aria-pressed", String(this.quiere3d));
+    boton3d.addEventListener("click", () => {
+      this.quiere3d = !this.quiere3d;
+      guardarPreferencia("tacazo.vista3d", this.quiere3d ? "1" : "0");
+      pintarBoton3d();
+      void this.preparar3d();
+    });
+    this.quiere3d = leerPreferencia("tacazo.vista3d") === "1";
+    pintarBoton3d();
+    if (this.quiere3d) void this.preparar3d();
+
     const daltonico = $<HTMLInputElement>("daltonico");
     daltonico.checked = leerPreferencia("tacazo.daltonico") === "1";
     document.body.classList.toggle("daltonico", daltonico.checked);
@@ -1341,7 +1399,9 @@ export class Juego {
       else if (e.kind === "cushion") this.sonido.banda(e.speed);
       else this.sonido.tronera();
     }
-    this.vista.ponerBolas(this.grabacion.en(this.reloj));
+    const cuadro = this.grabacion.en(this.reloj);
+    this.vista.ponerBolas(cuadro);
+    if (this.vista3d?.visible) this.vista3d.ponerBolas(cuadro);
     if (this.reloj >= this.grabacion.duracion) {
       this.grabacion = null;
       const fin = this.pendiente;
@@ -1369,10 +1429,9 @@ export class Juego {
     const c = this.blanca;
     const apuntando = this.miTurno || verRival;
     const visibles = this.mundo.balls.filter((b) => b.onTable && b.id !== c.id);
-    this.vista.dibujarGuia(
-      c,
-      apuntando && c.onTable ? trazarGuia(this.juego.mesa, c, this.angulo, visibles) : null,
-    );
+    const guia = apuntando && c.onTable ? trazarGuia(this.juego.mesa, c, this.angulo, visibles) : null;
+    this.vista.dibujarGuia(c, guia);
+    this.pintar3d(guia);
     this.vista.dibujarTaco(apuntando && c.onTable ? c : null, this.angulo, this.potencia);
     const on = ballsOnTable(this.mundo);
     const mano = this.miTurno && this.estado.ballInHand !== "no";

@@ -156,7 +156,7 @@ export function botMove(
     cue.x = place.x;
     cue.y = place.y;
     cue.onTable = true;
-    cue.vx = cue.vy = cue.wx = cue.wy = cue.wz = 0;
+    cue.vx = cue.vy = cue.wx = cue.wy = cue.wz = cue.z = cue.vz = 0;
   }
   const cue = world.balls.find((b) => b.id === cueId)!;
   const noise = () => (rng.next() * 2 - 1) * spec.aimError * DEG;

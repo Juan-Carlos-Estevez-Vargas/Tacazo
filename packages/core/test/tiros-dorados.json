@@ -1,5 +1,5 @@
 {
-  "engineVersion": 2,
+  "engineVersion": 3,
   "shots": [
     {
       "name": "saque-1",
@@ -29,7 +29,7 @@
         "top": 0.04739,
         "elevation": 0
       },
-      "expect": { "hash": "5e544d2b", "steps": 4356, "pocketed": [] }
+      "expect": { "hash": "8500f40b", "steps": 4356, "pocketed": [] }
     },
     {
       "name": "saque-2",
@@ -59,7 +59,7 @@
         "top": 0.120563,
         "elevation": 0
       },
-      "expect": { "hash": "a6d13498", "steps": 3923, "pocketed": [] }
+      "expect": { "hash": "938214b8", "steps": 3923, "pocketed": [] }
     },
     {
       "name": "saque-3",
@@ -89,7 +89,7 @@
         "top": 0.047832,
         "elevation": 0
       },
-      "expect": { "hash": "b0dfa33c", "steps": 4242, "pocketed": [] }
+      "expect": { "hash": "2cba7a5c", "steps": 4242, "pocketed": [] }
     },
     {
       "name": "saque-4",
@@ -119,7 +119,7 @@
         "top": -0.067576,
         "elevation": 0
       },
-      "expect": { "hash": "804710b2", "steps": 4131, "pocketed": [] }
+      "expect": { "hash": "df09e492", "steps": 4131, "pocketed": [] }
     },
     {
       "name": "saque-5",
@@ -149,7 +149,7 @@
         "top": -0.199307,
         "elevation": 0
       },
-      "expect": { "hash": "e45d83e4", "steps": 3899, "pocketed": [] }
+      "expect": { "hash": "b69d8084", "steps": 3899, "pocketed": [] }
     },
     {
       "name": "saque-6",
@@ -179,7 +179,7 @@
         "top": 0.181362,
         "elevation": 0
       },
-      "expect": { "hash": "771e7c05", "steps": 4206, "pocketed": [] }
+      "expect": { "hash": "2bbff725", "steps": 4206, "pocketed": [] }
     },
     {
       "name": "saque-7",
@@ -209,7 +209,7 @@
         "top": -0.090362,
         "elevation": 0
       },
-      "expect": { "hash": "07a73445", "steps": 4012, "pocketed": [] }
+      "expect": { "hash": "cf1c7465", "steps": 4012, "pocketed": [] }
     },
     {
       "name": "saque-8",
@@ -239,7 +239,7 @@
         "top": 0.13698,
         "elevation": 0
       },
-      "expect": { "hash": "27dcd179", "steps": 4003, "pocketed": [] }
+      "expect": { "hash": "e3617e59", "steps": 4003, "pocketed": [] }
     },
     {
       "name": "saque-9",
@@ -269,7 +269,7 @@
         "top": -0.183678,
         "elevation": 0
       },
-      "expect": { "hash": "4cc85847", "steps": 3650, "pocketed": [0, 9] }
+      "expect": { "hash": "c69692a7", "steps": 3650, "pocketed": [0, 9] }
     },
     {
       "name": "saque-10",
@@ -299,7 +299,7 @@
         "top": -0.042037,
         "elevation": 0
       },
-      "expect": { "hash": "9bf8b854", "steps": 3985, "pocketed": [] }
+      "expect": { "hash": "b37660f4", "steps": 3985, "pocketed": [] }
     },
     {
       "name": "tiro-1",
@@ -318,7 +318,7 @@
         { "id": 10, "x": 1.458452, "y": 0.843393 }
       ],
       "shot": { "angle": -3.057586, "power": 0.219701, "side": 0.608553, "top": -0.177231, "elevation": 0 },
-      "expect": { "hash": "3db6430a", "steps": 3250, "pocketed": [] }
+      "expect": { "hash": "d5fef7aa", "steps": 3250, "pocketed": [] }
     },
     {
       "name": "tiro-2",
@@ -328,7 +328,7 @@
         { "id": 1, "x": 0.462975, "y": 0.238522 }
       ],
       "shot": { "angle": -1.330004, "power": 0.950663, "side": -0.019524, "top": 0.124271, "elevation": 0 },
-      "expect": { "hash": "ee761200", "steps": 3255, "pocketed": [] }
+      "expect": { "hash": "0372ea80", "steps": 3255, "pocketed": [] }
     },
     {
       "name": "tiro-3",
@@ -346,7 +346,7 @@
         { "id": 9, "x": 2.297246, "y": 0.703449 }
       ],
       "shot": { "angle": -0.020329, "power": 0.993309, "side": -0.399583, "top": -0.563674, "elevation": 0 },
-      "expect": { "hash": "9ed610d5", "steps": 3469, "pocketed": [0] }
+      "expect": { "hash": "57f58c55", "steps": 3469, "pocketed": [0] }
     },
     {
       "name": "tiro-4",
@@ -364,7 +364,7 @@
         { "id": 9, "x": 0.177918, "y": 0.51375 }
       ],
       "shot": { "angle": 2.117431, "power": 0.657892, "side": -0.176378, "top": 0.57828, "elevation": 0 },
-      "expect": { "hash": "b134ca53", "steps": 2786, "pocketed": [] }
+      "expect": { "hash": "415f0753", "steps": 2786, "pocketed": [] }
     },
     {
       "name": "tiro-5",
@@ -387,7 +387,7 @@
         "top": 0.109593,
         "elevation": 38.261063
       },
-      "expect": { "hash": "75d19df9", "steps": 2869, "pocketed": [] }
+      "expect": { "hash": "0c4ca8a8", "steps": 2817, "pocketed": [] }
     },
     {
       "name": "tiro-6",
@@ -402,7 +402,7 @@
         { "id": 6, "x": 0.887745, "y": 0.118331 }
       ],
       "shot": { "angle": -2.066198, "power": 0.257617, "side": -0.067088, "top": -0.055582, "elevation": 0 },
-      "expect": { "hash": "373996e7", "steps": 2973, "pocketed": [] }
+      "expect": { "hash": "9e73b4a7", "steps": 2973, "pocketed": [] }
     },
     {
       "name": "tiro-7",
@@ -414,7 +414,7 @@
         { "id": 3, "x": 2.347429, "y": 1.099689 }
       ],
       "shot": { "angle": -1.32332, "power": 0.424784, "side": 0.272077, "top": -0.462623, "elevation": 0 },
-      "expect": { "hash": "fb8b8a42", "steps": 2893, "pocketed": [] }
+      "expect": { "hash": "c657fb62", "steps": 2893, "pocketed": [] }
     },
     {
       "name": "tiro-8",
@@ -433,7 +433,7 @@
         { "id": 10, "x": 0.179395, "y": 0.742678 }
       ],
       "shot": { "angle": -2.629087, "power": 0.438175, "side": -0.571445, "top": -0.169013, "elevation": 0 },
-      "expect": { "hash": "2a903141", "steps": 2886, "pocketed": [6] }
+      "expect": { "hash": "6d88d741", "steps": 2886, "pocketed": [6] }
     },
     {
       "name": "tiro-9",
@@ -446,7 +446,7 @@
         { "id": 4, "x": 2.003651, "y": 1.007138 }
       ],
       "shot": { "angle": 1.506335, "power": 0.749338, "side": 0.180327, "top": -0.259281, "elevation": 0 },
-      "expect": { "hash": "1feb5dae", "steps": 48, "pocketed": [0] }
+      "expect": { "hash": "711fc4ce", "steps": 48, "pocketed": [0] }
     },
     {
       "name": "tiro-10",
@@ -463,7 +463,7 @@
         "top": 0.0309,
         "elevation": 62.244219
       },
-      "expect": { "hash": "cecedfd7", "steps": 3389, "pocketed": [] }
+      "expect": { "hash": "5e462a90", "steps": 3017, "pocketed": [0] }
     },
     {
       "name": "tiro-11",
@@ -476,7 +476,7 @@
         { "id": 4, "x": 2.340287, "y": 0.732575 }
       ],
       "shot": { "angle": 2.80786, "power": 0.921739, "side": 0.434624, "top": 0.544248, "elevation": 0 },
-      "expect": { "hash": "b41863d3", "steps": 73, "pocketed": [0] }
+      "expect": { "hash": "dbc75d73", "steps": 73, "pocketed": [0] }
     },
     {
       "name": "tiro-12",
@@ -488,7 +488,7 @@
         { "id": 3, "x": 2.116171, "y": 0.432892 }
       ],
       "shot": { "angle": 2.281258, "power": 0.783198, "side": -0.413517, "top": 0.253597, "elevation": 0 },
-      "expect": { "hash": "bea9adcf", "steps": 3343, "pocketed": [] }
+      "expect": { "hash": "3de4142f", "steps": 3343, "pocketed": [] }
     },
     {
       "name": "tiro-13",
@@ -500,7 +500,7 @@
         { "id": 3, "x": 1.595278, "y": 0.644441 }
       ],
       "shot": { "angle": -0.517419, "power": 0.96709, "side": 0.58738, "top": -0.2049, "elevation": 0 },
-      "expect": { "hash": "0863e080", "steps": 3539, "pocketed": [] }
+      "expect": { "hash": "be5ba880", "steps": 3539, "pocketed": [] }
     },
     {
       "name": "tiro-14",
@@ -519,7 +519,7 @@
         { "id": 10, "x": 1.500344, "y": 0.638188 }
       ],
       "shot": { "angle": -0.727942, "power": 0.432688, "side": 0.503012, "top": 0.445827, "elevation": 0 },
-      "expect": { "hash": "2a392ea6", "steps": 2875, "pocketed": [10] }
+      "expect": { "hash": "3b9fea46", "steps": 2875, "pocketed": [10] }
     },
     {
       "name": "tiro-15",
@@ -544,7 +544,7 @@
         "top": 0.283518,
         "elevation": 53.781394
       },
-      "expect": { "hash": "9bc08d7b", "steps": 897, "pocketed": [] }
+      "expect": { "hash": "daeaeea9", "steps": 902, "pocketed": [] }
     },
     {
       "name": "tiro-16",
@@ -561,7 +561,7 @@
         { "id": 8, "x": 0.991751, "y": 0.519229 }
       ],
       "shot": { "angle": -1.624836, "power": 0.564103, "side": -0.092656, "top": -0.163785, "elevation": 0 },
-      "expect": { "hash": "84b391f6", "steps": 2178, "pocketed": [0] }
+      "expect": { "hash": "ac6f0a16", "steps": 2178, "pocketed": [0] }
     },
     {
       "name": "tiro-17",
@@ -575,7 +575,7 @@
         { "id": 5, "x": 1.584845, "y": 0.619398 }
       ],
       "shot": { "angle": 1.361941, "power": 0.767547, "side": -0.627011, "top": -0.106168, "elevation": 0 },
-      "expect": { "hash": "f4fa5346", "steps": 2728, "pocketed": [] }
+      "expect": { "hash": "3f9aad66", "steps": 2728, "pocketed": [] }
     },
     {
       "name": "tiro-18",
@@ -592,7 +592,7 @@
         { "id": 8, "x": 1.310462, "y": 0.953846 }
       ],
       "shot": { "angle": -1.547962, "power": 0.860236, "side": -0.526472, "top": -0.006443, "elevation": 0 },
-      "expect": { "hash": "2e95affa", "steps": 3730, "pocketed": [] }
+      "expect": { "hash": "5aa1005a", "steps": 3730, "pocketed": [] }
     },
     {
       "name": "tiro-19",
@@ -604,7 +604,7 @@
         { "id": 3, "x": 2.162898, "y": 0.171165 }
       ],
       "shot": { "angle": -2.730717, "power": 0.420075, "side": 0.577576, "top": 0.61818, "elevation": 0 },
-      "expect": { "hash": "6686fb65", "steps": 4424, "pocketed": [] }
+      "expect": { "hash": "936f31a5", "steps": 4424, "pocketed": [] }
     },
     {
       "name": "tiro-20",
@@ -620,7 +620,7 @@
         "top": 0.698549,
         "elevation": 35.500674
       },
-      "expect": { "hash": "d24ca3e4", "steps": 1173, "pocketed": [] }
+      "expect": { "hash": "5aff9ab9", "steps": 1175, "pocketed": [] }
     },
     {
       "name": "tiro-21",
@@ -637,7 +637,7 @@
         { "id": 8, "x": 0.967194, "y": 0.124007 }
       ],
       "shot": { "angle": -2.320531, "power": 0.064241, "side": 0.443711, "top": -0.16729, "elevation": 0 },
-      "expect": { "hash": "53b166df", "steps": 1183, "pocketed": [] }
+      "expect": { "hash": "d4b7a11f", "steps": 1183, "pocketed": [] }
     },
     {
       "name": "tiro-22",
@@ -651,7 +651,7 @@
         { "id": 5, "x": 1.472818, "y": 0.986274 }
       ],
       "shot": { "angle": 2.941131, "power": 0.258432, "side": -0.222787, "top": 0.617262, "elevation": 0 },
-      "expect": { "hash": "e20b8d89", "steps": 3266, "pocketed": [] }
+      "expect": { "hash": "4d9a4d09", "steps": 3266, "pocketed": [] }
     },
     {
       "name": "tiro-23",
@@ -664,7 +664,7 @@
         { "id": 4, "x": 0.770941, "y": 0.365535 }
       ],
       "shot": { "angle": -0.128639, "power": 0.384164, "side": -0.407099, "top": -0.004145, "elevation": 0 },
-      "expect": { "hash": "5bd38356", "steps": 3840, "pocketed": [] }
+      "expect": { "hash": "d80330d6", "steps": 3840, "pocketed": [] }
     },
     {
       "name": "tiro-24",
@@ -678,7 +678,7 @@
         { "id": 5, "x": 2.334017, "y": 1.105107 }
       ],
       "shot": { "angle": 0.410135, "power": 0.254122, "side": 0.040653, "top": -0.489927, "elevation": 0 },
-      "expect": { "hash": "92aca2b5", "steps": 2668, "pocketed": [] }
+      "expect": { "hash": "1b97a6b5", "steps": 2668, "pocketed": [] }
     },
     {
       "name": "tiro-25",
@@ -694,7 +694,7 @@
         "top": -0.537404,
         "elevation": 50.62273
       },
-      "expect": { "hash": "65817b7f", "steps": 3851, "pocketed": [] }
+      "expect": { "hash": "a6ce1862", "steps": 3926, "pocketed": [] }
     },
     {
       "name": "tiro-26",
@@ -708,7 +708,7 @@
         { "id": 5, "x": 1.025663, "y": 0.930309 }
       ],
       "shot": { "angle": -0.415588, "power": 0.744836, "side": 0.585634, "top": 0.393968, "elevation": 0 },
-      "expect": { "hash": "02e42142", "steps": 3181, "pocketed": [0] }
+      "expect": { "hash": "9dd37ea2", "steps": 3181, "pocketed": [0] }
     },
     {
       "name": "tiro-27",
@@ -725,7 +725,7 @@
         { "id": 8, "x": 1.068918, "y": 1.063852 }
       ],
       "shot": { "angle": -0.795301, "power": 0.533471, "side": 0.606533, "top": -0.309172, "elevation": 0 },
-      "expect": { "hash": "66865334", "steps": 3470, "pocketed": [] }
+      "expect": { "hash": "2e8eec74", "steps": 3470, "pocketed": [] }
     },
     {
       "name": "tiro-28",
@@ -744,7 +744,7 @@
         { "id": 10, "x": 1.270707, "y": 0.492759 }
       ],
       "shot": { "angle": 0.564772, "power": 0.320156, "side": -0.445705, "top": -0.576918, "elevation": 0 },
-      "expect": { "hash": "ed6fc879", "steps": 2553, "pocketed": [] }
+      "expect": { "hash": "175d6d59", "steps": 2553, "pocketed": [] }
     },
     {
       "name": "tiro-29",
@@ -763,7 +763,7 @@
         { "id": 10, "x": 1.702745, "y": 0.498305 }
       ],
       "shot": { "angle": 3.112265, "power": 0.238654, "side": 0.271844, "top": 0.383375, "elevation": 0 },
-      "expect": { "hash": "a5eca076", "steps": 3077, "pocketed": [] }
+      "expect": { "hash": "56859376", "steps": 3077, "pocketed": [] }
     },
     {
       "name": "tiro-30",
@@ -781,7 +781,7 @@
         "top": -0.298164,
         "elevation": 62.92763
       },
-      "expect": { "hash": "eb8140fa", "steps": 1778, "pocketed": [] }
+      "expect": { "hash": "08e419ea", "steps": 1790, "pocketed": [] }
     },
     {
       "name": "tiro-31",
@@ -798,7 +798,7 @@
         { "id": 8, "x": 1.095676, "y": 1.023104 }
       ],
       "shot": { "angle": -0.919496, "power": 0.627521, "side": 0.593331, "top": 0.219172, "elevation": 0 },
-      "expect": { "hash": "571d40be", "steps": 3202, "pocketed": [] }
+      "expect": { "hash": "65a678de", "steps": 3202, "pocketed": [] }
     },
     {
       "name": "tiro-32",
@@ -810,7 +810,7 @@
         { "id": 3, "x": 1.504145, "y": 0.856459 }
       ],
       "shot": { "angle": 2.083726, "power": 0.559658, "side": 0.037482, "top": -0.212245, "elevation": 0 },
-      "expect": { "hash": "3ff039d2", "steps": 3315, "pocketed": [] }
+      "expect": { "hash": "f8a1e0d2", "steps": 3315, "pocketed": [] }
     },
     {
       "name": "tiro-33",
@@ -829,7 +829,7 @@
         { "id": 10, "x": 2.125424, "y": 0.328444 }
       ],
       "shot": { "angle": -0.632133, "power": 0.763063, "side": 0.27801, "top": -0.540531, "elevation": 0 },
-      "expect": { "hash": "a1a88efd", "steps": 439, "pocketed": [0] }
+      "expect": { "hash": "e8f807dd", "steps": 439, "pocketed": [0] }
     },
     {
       "name": "tiro-34",
@@ -841,7 +841,7 @@
         { "id": 3, "x": 0.51666, "y": 0.050576 }
       ],
       "shot": { "angle": 0.315038, "power": 0.531492, "side": -0.607174, "top": -0.425547, "elevation": 0 },
-      "expect": { "hash": "75706983", "steps": 3213, "pocketed": [1] }
+      "expect": { "hash": "6447e343", "steps": 3213, "pocketed": [1] }
     },
     {
       "name": "tiro-35",
@@ -857,7 +857,7 @@
         "top": 0.121614,
         "elevation": 53.363677
       },
-      "expect": { "hash": "2eb56411", "steps": 3380, "pocketed": [] }
+      "expect": { "hash": "3a7df428", "steps": 3652, "pocketed": [] }
     },
     {
       "name": "tiro-36",
@@ -869,7 +869,7 @@
         { "id": 3, "x": 1.895102, "y": 0.43129 }
       ],
       "shot": { "angle": 2.7858, "power": 0.953914, "side": 0.040905, "top": 0.490671, "elevation": 0 },
-      "expect": { "hash": "4e9f1270", "steps": 4075, "pocketed": [] }
+      "expect": { "hash": "8afbb8d0", "steps": 4075, "pocketed": [] }
     },
     {
       "name": "tiro-37",
@@ -881,7 +881,7 @@
         { "id": 3, "x": 0.58037, "y": 0.09905 }
       ],
       "shot": { "angle": -0.646119, "power": 0.549956, "side": 0.622568, "top": -0.439446, "elevation": 0 },
-      "expect": { "hash": "b814c902", "steps": 3590, "pocketed": [] }
+      "expect": { "hash": "65003f42", "steps": 3590, "pocketed": [] }
     },
     {
       "name": "tiro-38",
@@ -899,7 +899,7 @@
         { "id": 9, "x": 1.274208, "y": 0.433134 }
       ],
       "shot": { "angle": -2.764354, "power": 0.179149, "side": 0.301066, "top": 0.542102, "elevation": 0 },
-      "expect": { "hash": "0909ed1c", "steps": 3297, "pocketed": [] }
+      "expect": { "hash": "7210379c", "steps": 3297, "pocketed": [] }
     },
     {
       "name": "tiro-39",
@@ -910,7 +910,7 @@
         { "id": 2, "x": 1.068353, "y": 0.713492 }
       ],
       "shot": { "angle": 0.660083, "power": 0.07555, "side": -0.369629, "top": 0.052134, "elevation": 0 },
-      "expect": { "hash": "0d7f5512", "steps": 2069, "pocketed": [] }
+      "expect": { "hash": "340d3492", "steps": 2069, "pocketed": [] }
     },
     {
       "name": "tiro-40",
@@ -932,7 +932,7 @@
         "top": 0.097561,
         "elevation": 60.888597
       },
-      "expect": { "hash": "666dd803", "steps": 3120, "pocketed": [0] }
+      "expect": { "hash": "d5cf63ee", "steps": 2903, "pocketed": [] }
     },
     {
       "name": "carambola-1",
@@ -943,7 +943,7 @@
         { "id": 2, "x": 1.15997, "y": 1.264938 }
       ],
       "shot": { "angle": -0.056592, "power": 0.587529, "side": -0.11346, "top": -0.34555, "elevation": 0 },
-      "expect": { "hash": "870a116d", "steps": 5423, "pocketed": [] }
+      "expect": { "hash": "2768020d", "steps": 5423, "pocketed": [] }
     },
     {
       "name": "carambola-2",
@@ -954,7 +954,7 @@
         { "id": 2, "x": 1.425044, "y": 0.059393 }
       ],
       "shot": { "angle": -0.696432, "power": 0.440662, "side": 0.335971, "top": -0.515831, "elevation": 0 },
-      "expect": { "hash": "e595735b", "steps": 4738, "pocketed": [] }
+      "expect": { "hash": "ac0ee87b", "steps": 4738, "pocketed": [] }
     },
     {
       "name": "carambola-3",
@@ -965,7 +965,7 @@
         { "id": 2, "x": 1.671805, "y": 0.144576 }
       ],
       "shot": { "angle": 1.173585, "power": 0.711962, "side": 0.451435, "top": -0.565063, "elevation": 0 },
-      "expect": { "hash": "893d381e", "steps": 4503, "pocketed": [] }
+      "expect": { "hash": "c11f705e", "steps": 4503, "pocketed": [] }
     },
     {
       "name": "carambola-4",
@@ -976,7 +976,7 @@
         { "id": 2, "x": 1.696667, "y": 0.565799 }
       ],
       "shot": { "angle": 0.485013, "power": 0.402246, "side": 0.081526, "top": -0.365847, "elevation": 0 },
-      "expect": { "hash": "ce9fab5a", "steps": 4169, "pocketed": [] }
+      "expect": { "hash": "f684ba1a", "steps": 4169, "pocketed": [] }
     },
     {
       "name": "carambola-5",
@@ -987,7 +987,7 @@
         { "id": 2, "x": 1.5579, "y": 0.599627 }
       ],
       "shot": { "angle": 0.257116, "power": 0.653342, "side": -0.182747, "top": 0.45667, "elevation": 0 },
-      "expect": { "hash": "50da7611", "steps": 5483, "pocketed": [] }
+      "expect": { "hash": "4c42a231", "steps": 5483, "pocketed": [] }
     },
     {
       "name": "carambola-6",
@@ -998,7 +998,7 @@
         { "id": 2, "x": 0.705123, "y": 0.057455 }
       ],
       "shot": { "angle": 2.064013, "power": 0.984338, "side": 0.218641, "top": -0.311574, "elevation": 0 },
-      "expect": { "hash": "57f45418", "steps": 4142, "pocketed": [] }
+      "expect": { "hash": "d1bf07b8", "steps": 4142, "pocketed": [] }
     },
     {
       "name": "carambola-7",
@@ -1009,7 +1009,7 @@
         { "id": 2, "x": 2.124392, "y": 0.584461 }
       ],
       "shot": { "angle": 0.360389, "power": 0.982884, "side": 0.233966, "top": 0.513605, "elevation": 0 },
-      "expect": { "hash": "cb3fdfc9", "steps": 4577, "pocketed": [] }
+      "expect": { "hash": "0f17aa69", "steps": 4577, "pocketed": [] }
     },
     {
       "name": "carambola-8",
@@ -1020,7 +1020,7 @@
         { "id": 2, "x": 1.360622, "y": 0.245612 }
       ],
       "shot": { "angle": 0.813658, "power": 0.466787, "side": -0.561669, "top": 0.144365, "elevation": 0 },
-      "expect": { "hash": "102b0347", "steps": 4518, "pocketed": [] }
+      "expect": { "hash": "45681107", "steps": 4518, "pocketed": [] }
     },
     {
       "name": "carambola-9",
@@ -1031,7 +1031,7 @@
         { "id": 2, "x": 1.751807, "y": 0.522948 }
       ],
       "shot": { "angle": 2.65767, "power": 0.512002, "side": -0.352707, "top": 0.211818, "elevation": 0 },
-      "expect": { "hash": "3edbb57a", "steps": 5200, "pocketed": [] }
+      "expect": { "hash": "185ba41a", "steps": 5200, "pocketed": [] }
     },
     {
       "name": "carambola-10",
@@ -1042,7 +1042,7 @@
         { "id": 2, "x": 1.242223, "y": 1.247021 }
       ],
       "shot": { "angle": -2.877349, "power": 0.855396, "side": -0.240153, "top": 0.291401, "elevation": 0 },
-      "expect": { "hash": "df806a8c", "steps": 4806, "pocketed": [] }
+      "expect": { "hash": "d32dd28c", "steps": 4806, "pocketed": [] }
     },
     {
       "name": "snooker-saque-1",
@@ -1078,7 +1078,7 @@
         "top": 0.046304,
         "elevation": 0
       },
-      "expect": { "hash": "519d2c60", "steps": 4424, "pocketed": [] }
+      "expect": { "hash": "7ea15380", "steps": 4424, "pocketed": [] }
     },
     {
       "name": "snooker-saque-2",
@@ -1114,7 +1114,7 @@
         "top": 0.270317,
         "elevation": 0
       },
-      "expect": { "hash": "c78eb7b4", "steps": 3504, "pocketed": [] }
+      "expect": { "hash": "66800b34", "steps": 3504, "pocketed": [] }
     },
     {
       "name": "snooker-3",
@@ -1144,7 +1144,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": 2.210356, "power": 0.466976, "side": 0.313103, "top": 0.017044, "elevation": 0 },
-      "expect": { "hash": "7f4490cc", "steps": 133, "pocketed": [0] }
+      "expect": { "hash": "86246dac", "steps": 133, "pocketed": [0] }
     },
     {
       "name": "snooker-4",
@@ -1174,7 +1174,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": 1.524778, "power": 0.988637, "side": 0.371703, "top": 0.02622, "elevation": 0 },
-      "expect": { "hash": "048f7c6d", "steps": 3962, "pocketed": [] }
+      "expect": { "hash": "e58d79ed", "steps": 3962, "pocketed": [] }
     },
     {
       "name": "snooker-5",
@@ -1204,7 +1204,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": 2.580931, "power": 0.370456, "side": -0.142338, "top": 0.021775, "elevation": 0 },
-      "expect": { "hash": "213adbcc", "steps": 3298, "pocketed": [] }
+      "expect": { "hash": "ecea19ac", "steps": 3298, "pocketed": [] }
     },
     {
       "name": "snooker-6",
@@ -1234,7 +1234,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": -2.298008, "power": 0.373667, "side": 0.266242, "top": -0.38655, "elevation": 0 },
-      "expect": { "hash": "89663219", "steps": 3822, "pocketed": [] }
+      "expect": { "hash": "efb6cbd9", "steps": 3822, "pocketed": [] }
     },
     {
       "name": "snooker-7",
@@ -1264,7 +1264,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": 0.450371, "power": 0.440159, "side": 0.364513, "top": 0.189037, "elevation": 0 },
-      "expect": { "hash": "d4f7a833", "steps": 3190, "pocketed": [] }
+      "expect": { "hash": "4d5a3cf3", "steps": 3190, "pocketed": [] }
     },
     {
       "name": "snooker-8",
@@ -1294,7 +1294,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": -1.777825, "power": 0.390631, "side": -0.067719, "top": 0.245969, "elevation": 0 },
-      "expect": { "hash": "3c7596cb", "steps": 3462, "pocketed": [] }
+      "expect": { "hash": "b41c288b", "steps": 3462, "pocketed": [] }
     },
     {
       "name": "snooker-9",
@@ -1324,7 +1324,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": -2.046788, "power": 0.953509, "side": 0.269086, "top": 0.28738, "elevation": 0 },
-      "expect": { "hash": "f3fb78c5", "steps": 4571, "pocketed": [] }
+      "expect": { "hash": "21260f85", "steps": 4571, "pocketed": [] }
     },
     {
       "name": "snooker-10",
@@ -1354,7 +1354,7 @@
         { "id": 21, "x": 3.245, "y": 0.889 }
       ],
       "shot": { "angle": 2.711019, "power": 0.916296, "side": -0.094133, "top": -0.201728, "elevation": 20 },
-      "expect": { "hash": "d724bd44", "steps": 4021, "pocketed": [] }
+      "expect": { "hash": "b9def624", "steps": 3553, "pocketed": [] }
     }
   ]
 }
