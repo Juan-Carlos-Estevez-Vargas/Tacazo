@@ -44,6 +44,8 @@ export const TURNO_MS = 30_000;
 export const ESPERA_MS = 60_000;
 /** Mensajes rechazados que se toleran antes de cerrar la conexión. */
 export const MAX_RECHAZOS = 20;
+/** Retraso de lo que ve un espectador, para que no sirva para soplarle a un jugador. */
+export const RETRASO_ESPECTADOR_MS = 30_000;
 
 type Jugador = 0 | 1;
 
@@ -70,6 +72,8 @@ export class Sala {
   private readonly sillas: [Silla | null, Silla | null] = [null, null];
   private readonly inicio: BallInit[];
   private readonly entradas: EntradaRepeticion[] = [];
+  /** Cuándo pasó cada entrada (para el espectador con retraso). */
+  private readonly momentos: number[] = [];
   private turnoVence: number | null = null;
   private cancelarTurno: (() => void) | null = null;
   readonly creada: number;
@@ -208,7 +212,7 @@ export class Sala {
     const hash = worldHash(this.mundo);
     for (const id of v.respot) j.reponer(this.mundo, id);
     this.reglas = v.state;
-    this.entradas.push({
+    this.anotar({
       tipo: "tiro",
       jugador,
       seq: m.seq,
@@ -235,6 +239,11 @@ export class Sala {
     return null;
   }
 
+  private anotar(e: EntradaRepeticion): void {
+    this.entradas.push(e);
+    this.momentos.push(this.reloj.ahora());
+  }
+
   private iniciarTurno(): void {
     this.cancelarTurno?.();
     this.turnoVence = this.reloj.ahora() + TURNO_MS;
@@ -245,7 +254,7 @@ export class Sala {
     if (this.fase !== "jugando") return;
     const jugador = this.reglas.turn;
     this.reglas = this.juego.tiempo(this.reglas, ballsOnTable(this.mundo));
-    this.entradas.push({ tipo: "tiempo", jugador });
+    this.anotar({ tipo: "tiempo", jugador });
     if (this.reglas.phase === "terminada") {
       this.terminar();
       this.difundirEstado();
@@ -258,7 +267,7 @@ export class Sala {
   private abandono(jugador: Jugador): void {
     if (this.fase !== "jugando") return;
     this.reglas = this.juego.abandono(this.reglas, jugador);
-    this.entradas.push({ tipo: "abandono", jugador });
+    this.anotar({ tipo: "abandono", jugador });
     this.terminar();
     this.difundirEstado();
   }
@@ -308,6 +317,35 @@ export class Sala {
     };
   }
 
+  /** Resumen público para la lista de partidas en vivo. */
+  get resumen() {
+    return {
+      sala: this.id,
+      modo: this.modo,
+      jugadores: this.sillas.map((s) => s?.nombre ?? ""),
+      tiros: this.entradas.length,
+    };
+  }
+
+  /**
+   * Lo que ve un espectador: la repetición hasta hace `retraso` ms. El ganador
+   * solo aparece cuando ya se vio la última entrada.
+   */
+  espectador(retraso = RETRASO_ESPECTADOR_MS): Repeticion & { completa: boolean } {
+    const limite = this.reloj.ahora() - retraso;
+    let n = 0;
+    while (n < this.momentos.length && this.momentos[n]! <= limite) n++;
+    const completa = this.fase === "terminada" && n === this.entradas.length;
+    const r = this.repeticion();
+    return {
+      ...r,
+      entradas: this.entradas.slice(0, n),
+      ganador: completa ? r.ganador : null,
+      motivo: completa ? r.motivo : null,
+      completa,
+    };
+  }
+
   repeticion(): Repeticion {
     return {
       formato: 1,
@@ -318,7 +356,7 @@ export class Sala {
       semilla: this.semilla,
       inicio: this.inicio,
       jugadores: this.sillas.map((s) => s?.nombre ?? ""),
-      entradas: this.entradas,
+      entradas: [...this.entradas],
       ganador: this.reglas.winner,
       motivo: this.reglas.loss,
     };

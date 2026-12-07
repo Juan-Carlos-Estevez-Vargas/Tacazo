@@ -43,6 +43,7 @@ import {
 } from "./cuenta.js";
 import { prepararHistorial } from "./historial.js";
 import { prepararTorneo } from "./torneo.js";
+import { prepararSocial, repeticionCompartida } from "./social.js";
 import { pedirAceptacion, prepararMisDatos } from "./legal.js";
 import { Red, asientoGuardado, crearSala, unirseSala, urlServidor, type Asiento } from "./red.js";
 import { Grabacion, eventosEnTiempo } from "./reproduccion.js";
@@ -141,6 +142,7 @@ export class Juego {
   private misDatos: { actualizar(): void } | null = null;
   private historial: { actualizar(): void } | null = null;
   private torneo: { abrir(): Promise<void> } | null = null;
+  private social: { actualizar(): void } | null = null;
   /** La partida en red es de un torneo (cambia el texto de espera). */
   private enTorneo = false;
   /** Ya se revisó en esta visita que aceptó las versiones vigentes. */
@@ -172,7 +174,15 @@ export class Juego {
   // Repetición local (contra el bot) o descargada del servidor.
   private inicio: BallInit[] = [];
   private entradas: EntradaRepeticion[] = [];
-  private repeticion: { rep: Repeticion; i: number; reglas: EstadoReglas; huellasOk: boolean } | null = null;
+  private repeticion: {
+    rep: Repeticion;
+    i: number;
+    reglas: EstadoReglas;
+    huellasOk: boolean;
+    /** Sala que se mira en vivo (con retraso), o null si es una repetición cerrada. */
+    vivo: string | null;
+    completa: boolean;
+  } | null = null;
 
   constructor(
     private readonly vista: VistaMesa,
@@ -200,6 +210,7 @@ export class Juego {
     this.misDatos = prepararMisDatos(() => {
       this.legalAlDia = false;
       this.historial?.actualizar();
+      this.social?.actualizar();
     });
     this.torneo = prepararTorneo({
       sesion: async () => {
@@ -218,6 +229,11 @@ export class Juego {
       },
       aviso: (t) => this.aviso(t),
     });
+    this.social = prepararSocial({
+      jugador: () => this.jugadorListo(msg().social.titulo),
+      modo: () => this.elegido,
+      mirar: (sala) => void this.mirarSala(sala),
+    });
     this.vista.alAjustar = () => this.redibujar();
     const stage = this.vista.app.stage;
     stage.on("pointerdown", (e) => this.alTocar(e));
@@ -229,8 +245,13 @@ export class Juego {
       this.relojTurno();
     });
     this.controles();
-    const sala = new URLSearchParams(location.search).get("sala");
+    const q = new URLSearchParams(location.search);
+    const sala = q.get("sala");
+    const mirar = q.get("mirar");
+    const repeticion = q.get("repeticion");
     if (sala) void this.entrarASala(sala);
+    else if (mirar) void this.mirarSala(mirar);
+    else if (repeticion) void this.verCompartida(repeticion);
     else this.nuevaContraBot();
   }
 
@@ -347,6 +368,7 @@ export class Juego {
       panel.hidden = true;
       this.misDatos?.actualizar();
       this.historial?.actualizar();
+      this.social?.actualizar();
       // Si cambió una versión de los textos legales, se pide aceptar otra vez.
       if (acepta) this.legalAlDia = true;
       if (!this.legalAlDia && (await legalPendiente(yo))) {
@@ -418,6 +440,7 @@ export class Juego {
       const yo = await invitado(nombre, acepta);
       this.misDatos?.actualizar();
       this.historial?.actualizar();
+      this.social?.actualizar();
       if (acepta) this.legalAlDia = true;
       if (!this.legalAlDia && (await legalPendiente(yo))) {
         const nueva = await pedirAceptacion(true);
@@ -1172,25 +1195,86 @@ export class Juego {
         motivo: this.estado.loss,
       };
     }
+    this.reproducir(rep, null);
+  }
+
+  /**
+   * Reproduce una repetición. Con `vivo` (id de sala) es una partida en juego
+   * que se mira con retraso: cuando se acaban las entradas, pide más.
+   */
+  reproducir(rep: Repeticion, vivo: string | null, consulta?: string): void {
     this.salirDeLaRed();
+    if (consulta) history.replaceState(null, "", `${location.pathname}?${consulta}`);
     this.modo = "repeticion";
     this.yo = 0;
     this.nombres = [rep.jugadores[0] || msg().comun.jugador(1), rep.jugadores[1] || msg().comun.jugador(2)];
     this.ponerModo(rep.modo ?? "bola8");
     this.mundo = createWorld(this.juego.mesa, rep.inicio);
     this.estado = this.juego.nuevo(0);
-    this.repeticion = { rep, i: 0, reglas: this.estado, huellasOk: true };
+    this.repeticion = { rep, i: 0, reglas: this.estado, huellasOk: true, vivo, completa: !vivo };
     this.turnoVence = null;
     this.mostrarRepeticion(false);
-    this.aviso(msg().repeticion.titulo);
+    this.aviso(vivo ? msg().social.mirando(this.nombres[0], this.nombres[1]) : msg().repeticion.titulo);
     this.redibujar();
     setTimeout(() => this.siguienteDeRepeticion(), 800);
+  }
+
+  /** Pide al servidor las entradas nuevas de la partida que se mira en vivo. */
+  private async pedirMas(): Promise<void> {
+    const r = this.repeticion;
+    if (!r?.vivo || this.modo !== "repeticion") return;
+    try {
+      const res = await fetch(`${urlServidor()}/salas/${encodeURIComponent(r.vivo)}/espectador`);
+      if (res.status === 404) r.completa = true;
+      else if (res.ok) {
+        const nueva = (await res.json()) as Repeticion & { completa: boolean };
+        if (nueva.entradas.length > r.rep.entradas.length) r.rep = nueva;
+        r.completa = nueva.completa;
+        if (nueva.completa) r.rep = nueva;
+      }
+    } catch {
+      // Sin conexión: se vuelve a intentar.
+    }
+    if (this.repeticion !== r) return;
+    if (r.i < r.rep.entradas.length || r.completa) this.siguienteDeRepeticion();
+    else setTimeout(() => void this.pedirMas(), 4000);
+  }
+
+  /** Mira una partida en juego con retraso (enlace `?mirar=`). */
+  async mirarSala(sala: string): Promise<void> {
+    try {
+      const r = await fetch(`${urlServidor()}/salas/${encodeURIComponent(sala)}/espectador`);
+      if (!r.ok) throw new Error();
+      const rep = (await r.json()) as Repeticion & { completa: boolean };
+      this.reproducir(rep, rep.completa ? null : sala, `mirar=${encodeURIComponent(sala)}`);
+    } catch {
+      this.nuevaContraBot();
+      this.aviso(msg().social.noMirar);
+    }
+  }
+
+  /** Abre una repetición compartida (enlace `?repeticion=`). */
+  async verCompartida(id: string): Promise<void> {
+    try {
+      const { repeticion } = await repeticionCompartida(id);
+      this.reproducir(repeticion, null, `repeticion=${encodeURIComponent(id)}`);
+    } catch (e) {
+      this.nuevaContraBot();
+      this.aviso(e instanceof Error ? e.message : msg().repeticion.noDescargar);
+    }
   }
 
   private siguienteDeRepeticion(): void {
     const r = this.repeticion;
     if (!r || this.modo !== "repeticion") return;
     const e = r.rep.entradas[r.i++];
+    if (!e && !r.completa) {
+      r.i--;
+      this.fase = "rival";
+      this.aviso(msg().social.esperandoTiro);
+      void this.pedirMas();
+      return;
+    }
     if (!e) {
       this.fase = "fin";
       this.aviso(`${msg().repeticion.fin}${r.huellasOk ? ` ${msg().repeticion.huellas}` : ""}`);

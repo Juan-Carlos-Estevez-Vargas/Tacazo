@@ -14,6 +14,7 @@ import {
   type Sancion,
 } from "./cuenta.js";
 import { msg, numero } from "./i18n/index.js";
+import { compartirEnlace, compartirPartida, enlaceRepeticion } from "./social.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, texto?: string, clase?: string) => {
@@ -94,7 +95,23 @@ export function prepararHistorial(): { actualizar(): void } {
       form.append(motivo, detalle, enviar, estado);
       rep.replaceWith(form);
     });
-    fila.append(rep);
+    const compartir = el("button", msg().html.compartirRepeticion);
+    compartir.type = "button";
+    compartir.addEventListener("click", async () => {
+      const i = invitadoGuardado();
+      if (!i) return;
+      compartir.disabled = true;
+      try {
+        await compartirPartida(i, p.id);
+        const r = await compartirEnlace(enlaceRepeticion(p.id), msg().html.titulo);
+        compartir.replaceWith(
+          el("span", r === "copiado" ? msg().social.copiado : msg().social.compartido, "nota"),
+        );
+      } catch (e) {
+        compartir.textContent = e instanceof Error ? e.message : String(e);
+      }
+    });
+    fila.append(rep, compartir);
     return fila;
   }
 

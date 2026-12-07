@@ -112,11 +112,40 @@ erDiagram
     uuid jugador_b
     uuid ganador
     boolean clasificatoria
+    boolean compartida "repetición pública"
     jsonb repeticion
   }
   AMISTADES {
     uuid a "a < b"
     uuid b
+  }
+  JUGADORES ||--o{ SOLICITUDES_AMISTAD : "pide por código"
+  SOLICITUDES_AMISTAD {
+    uuid de
+    uuid para
+  }
+  CLUBES ||--o{ CLUB_MIEMBROS : "hasta 50"
+  JUGADORES ||--o| CLUB_MIEMBROS : "un club"
+  CLUBES {
+    uuid id
+    text nombre "único"
+    text codigo "6 hex"
+    uuid dueno
+  }
+  CLUB_MIEMBROS {
+    uuid jugador
+    uuid club
+  }
+  TEMPORADAS ||--o{ RATINGS_TEMPORADA : "tabla final"
+  TEMPORADAS {
+    text id "2027-T1"
+  }
+  RATINGS_TEMPORADA {
+    text temporada
+    uuid jugador
+    text modo
+    int visible
+    int puesto
   }
   JUGADORES ||--o{ ASIENTOS : "su saldo"
   MOVIMIENTOS ||--|{ ASIENTOS : "suman cero"

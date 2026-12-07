@@ -245,6 +245,61 @@ describe("ranking, reportes y apelaciones por HTTP", () => {
   });
 });
 
+describe("social por HTTP", () => {
+  it("amigos por código, clubes, temporadas y repeticiones compartidas", async () => {
+    const a = await invitado("Iván");
+    const b = await invitado("Julia");
+    const codigoDe = async (t: string) =>
+      ((await pedir("GET", "/amigos", t)).json() as { codigo: string }).codigo;
+    expect((await pedir("GET", "/amigos")).statusCode).toBe(401);
+    const [ca, cb] = [await codigoDe(a.token), await codigoDe(b.token)];
+    expect((await pedir("POST", "/amigos", a.token, { codigo: "nada" })).statusCode).toBe(400);
+    expect((await pedir("POST", "/amigos", a.token, { codigo: cb })).json()).toEqual({ estado: "enviada" });
+    const r = await pedir("POST", "/amigos", b.token, { codigo: ca });
+    expect(r.statusCode).toBe(201);
+    expect((await pedir("POST", "/amigos", b.token, { codigo: ca })).statusCode).toBe(409);
+    expect((await pedir("DELETE", `/amigos/${ca}`, b.token)).statusCode).toBe(204);
+
+    const club = await pedir("POST", "/clubes", a.token, { nombre: "Taco Club" });
+    expect(club.statusCode).toBe(201);
+    const { codigo } = club.json() as { codigo: string };
+    expect((await pedir("POST", `/clubes/${codigo}/unirse`, b.token)).statusCode).toBe(204);
+    expect((await pedir("GET", "/clubes/mio", b.token)).json()).toMatchObject({
+      club: { nombre: "Taco Club" },
+    });
+    expect((await pedir("GET", "/clubes/ranking/bola8")).statusCode).toBe(200);
+    expect((await pedir("DELETE", "/clubes/mio", b.token)).statusCode).toBe(204);
+
+    expect((await pedir("GET", "/temporadas")).statusCode).toBe(200);
+    expect((await pedir("GET", "/temporadas/2026-T9/ranking/bola8")).statusCode).toBe(400);
+
+    const partida = await comoServidor(
+      base,
+      async (c) =>
+        (
+          await registrarPartida(c, {
+            modo: "bola8",
+            sala: "x",
+            a: a.jugador,
+            b: b.jugador,
+            ganador: a.jugador,
+            motivo: null,
+            clasificatoria: false,
+            motor: 2,
+            repeticion: { formato: 1 },
+          })
+        ).id,
+    );
+    expect((await pedir("GET", `/repeticiones/${partida}`)).statusCode).toBe(404);
+    const ajeno = await invitado("Kike");
+    expect((await pedir("POST", `/yo/partidas/${partida}/compartir`, ajeno.token)).statusCode).toBe(404);
+    expect((await pedir("POST", `/yo/partidas/${partida}/compartir`, b.token)).statusCode).toBe(204);
+    expect((await pedir("GET", `/repeticiones/${partida}`)).json()).toMatchObject({
+      repeticion: { formato: 1 },
+    });
+  });
+});
+
 describe("monedas y tienda por HTTP", () => {
   it("da bienvenida, premio diario una vez y muestra las salas", async () => {
     const { token } = await invitado("Nico");

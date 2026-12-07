@@ -10,7 +10,15 @@ import {
   type Snapshot,
 } from "@tacazo/core";
 import { describe, expect, it } from "vitest";
-import { ESPERA_MS, MAX_RECHAZOS, Sala, TURNO_MS, type Conexion, type Reloj } from "./sala.js";
+import {
+  ESPERA_MS,
+  MAX_RECHAZOS,
+  RETRASO_ESPECTADOR_MS,
+  Sala,
+  TURNO_MS,
+  type Conexion,
+  type Reloj,
+} from "./sala.js";
 
 class RelojFalso implements Reloj {
   t = 1_000_000;
@@ -180,6 +188,23 @@ describe("sala", () => {
     expect(e.fase).toBe("terminada");
     expect(e.reglas).toMatchObject({ winner: 0, loss: "abandono" });
     expect(e.turnoRestante).toBeNull();
+  });
+
+  it("el espectador ve la partida con retraso y el ganador al final", () => {
+    const { reloj, sala, a, b } = preparar();
+    sala.recibir(0, { t: "tirar", seq: 1, tiro: tiro() }, a);
+    expect(sala.espectador().entradas).toHaveLength(0);
+    reloj.avanzar(RETRASO_ESPECTADOR_MS);
+    expect(sala.espectador().entradas).toHaveLength(1);
+    sala.desconectar(1, b);
+    reloj.avanzar(ESPERA_MS);
+    expect(sala.estadoFase).toBe("terminada");
+    // Ya terminó, pero el espectador aún no ha visto el abandono.
+    expect(sala.espectador()).toMatchObject({ completa: false, ganador: null });
+    reloj.avanzar(RETRASO_ESPECTADOR_MS);
+    const fin = sala.espectador();
+    expect(fin).toMatchObject({ completa: true, ganador: 0, motivo: "abandono" });
+    expect(fin.entradas.at(-1)).toMatchObject({ tipo: "abandono", jugador: 1 });
   });
 
   it("una conexión nueva del mismo jugador cierra la anterior", () => {

@@ -149,6 +149,29 @@ enteras y comprueban que el difícil le gana al fácil.
   rival tiene bola en mano.
 - Si alguien se desconecta, la sala lo espera 60 s; después pierde por abandono.
 
+## Social
+
+Código: `apps/api/src/social.ts`, `apps/client/src/social.ts` y el
+espectador en `apps/game-server/src/sala.ts`.
+
+- **Temporadas**: trimestrales (hora de Colombia). Al empezar una nueva, el
+  trabajo nocturno guarda la tabla final de cada modo (quienes jugaron 10 o más
+  clasificatorias) y aplica un reinicio suave: `r = 1500 + (r − 1500) / 2` y la
+  incertidumbre sube 80 (hasta 350). Correrlo dos veces no cambia nada.
+- **Amigos**: cada jugador tiene un código de 8 caracteres. La amistad se crea
+  solo cuando los dos la piden; la base lo exige con seguridad por fila, así que
+  nadie se agrega solo a la lista de otro.
+- **Clubes**: un club por jugador, hasta 50 miembros, con código de 6
+  caracteres para unirse. El rating del club es el promedio de sus 5 mejores en
+  el modo. Si el dueño sale, el club pasa al miembro más antiguo; si no queda
+  nadie, se cierra.
+- **Espectador**: cualquier partida en juego se puede mirar desde «Social → En
+  vivo» o con el enlace `?mirar=<sala>`. Se ve con 30 s de retraso para que no
+  sirva para soplarle al jugador; el ganador aparece cuando el espectador llega
+  al final. La repetición completa de una sala solo se entrega cuando termina.
+- **Repeticiones compartidas**: en «Partidas», quien jugó una clasificatoria
+  puede compartirla. Desde entonces es pública en `?repeticion=<id>`.
+
 ## Estudio de referencia del género
 
 Para que Tacazo se sienta familiar, el género se estudia **jugando y

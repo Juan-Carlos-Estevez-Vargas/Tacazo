@@ -60,6 +60,20 @@ import {
   registrarAceptacion,
 } from "./legal.js";
 import { MODOS, tablaAmigos, tablaGlobal, tablaPais } from "./ranking.js";
+import {
+  amigos,
+  compartirPartida,
+  crearClub,
+  miClub,
+  pedirAmistad,
+  quitarAmistad,
+  repeticionCompartida,
+  salirClub,
+  tablaClubes,
+  tablaTemporada,
+  temporadas,
+  unirseClub,
+} from "./social.js";
 
 export interface OpcionesApi {
   readonly base: Base;
@@ -107,6 +121,8 @@ const esquemas = {
     pais: Pais.optional(),
     region: Region.optional(),
   }),
+  codigoAmigo: z.strictObject({ codigo: z.string().regex(/^[0-9A-Fa-f]{8}$/) }),
+  club: z.strictObject({ nombre: z.string().min(3).max(24) }),
   ranking: z.strictObject({
     alcance: z.enum(["global", "pais", "amigos"]).default("global"),
     pais: z
@@ -171,7 +187,7 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
       return res.code(err.statusCode).send({ error: "peticion", mensaje: "Petición inválida" });
     const msg = err.message ?? "";
     // Errores de reglas del negocio (lanzados a propósito) son 409.
-    if (/^(Ya |Esta |Este |Ese |Cuéntanos|Motivo|Se desbloquea)/.test(msg))
+    if (/^(Ya |Esta |Este |Ese |Cuéntanos|Motivo|Se desbloquea|El nombre|Modo inválido)/.test(msg))
       return res.code(409).send({ error: "regla", mensaje: msg });
     if (/row-level security|violates foreign key/.test(msg))
       return res.code(403).send({ error: "permiso", mensaje: "No puedes hacer eso" });
@@ -371,6 +387,88 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
     const { texto } = esquemas.apelacion.parse(req.body);
     await comoJugador(o.base, j, (c) => apelar(c, id, texto));
     return res.code(204).send();
+  });
+
+  // ---------- Temporadas, amigos, clubes y repeticiones compartidas ----------
+
+  const CodigoAmigo = z.string().regex(/^[0-9A-Fa-f]{8}$/);
+  const CodigoClub = z.string().regex(/^[0-9A-Fa-f]{6}$/);
+  const Temporada = z.string().regex(/^\d{4}-T[1-4]$/);
+
+  app.get("/temporadas", async (req) => {
+    const j = bearer(req) ? await quien(req) : null;
+    return comoJugador(o.base, j, (c) => temporadas(c, j));
+  });
+
+  app.get<{ Params: { id: string; modo: string } }>("/temporadas/:id/ranking/:modo", async (req) => {
+    const id = Temporada.parse(req.params.id);
+    const modo = z.enum(MODOS).parse(req.params.modo);
+    return comoJugador(o.base, null, (c) => tablaTemporada(c, id, modo));
+  });
+
+  app.get("/amigos", async (req) => {
+    const j = await quien(req);
+    return comoJugador(o.base, j, (c) => amigos(c, j));
+  });
+
+  app.post("/amigos", async (req, res) => {
+    const j = await quien(req);
+    const { codigo } = esquemas.codigoAmigo.parse(req.body);
+    const estado = await comoJugador(o.base, j, (c) => pedirAmistad(c, j, codigo));
+    return res.code(estado === "amigos" ? 201 : 202).send({ estado });
+  });
+
+  app.delete<{ Params: { codigo: string } }>("/amigos/:codigo", async (req, res) => {
+    const j = await quien(req);
+    const codigo = CodigoAmigo.parse(req.params.codigo);
+    await comoJugador(o.base, j, (c) => quitarAmistad(c, j, codigo));
+    return res.code(204).send();
+  });
+
+  app.get("/clubes/mio", async (req) => {
+    const j = await quien(req);
+    const { modo } = z.strictObject({ modo: z.enum(MODOS).default("bola8") }).parse(req.query);
+    return { club: await comoJugador(o.base, j, (c) => miClub(c, j, modo)) };
+  });
+
+  app.post("/clubes", async (req, res) => {
+    const j = await quien(req);
+    const { nombre } = esquemas.club.parse(req.body);
+    return res.code(201).send(await comoJugador(o.base, j, (c) => crearClub(c, j, limpiarNombre(nombre))));
+  });
+
+  app.post<{ Params: { codigo: string } }>("/clubes/:codigo/unirse", async (req, res) => {
+    const j = await quien(req);
+    const codigo = CodigoClub.parse(req.params.codigo);
+    await comoJugador(o.base, j, (c) => unirseClub(c, j, codigo));
+    return res.code(204).send();
+  });
+
+  app.delete("/clubes/mio", async (req, res) => {
+    const j = await quien(req);
+    await comoJugador(o.base, j, (c) => salirClub(c, j));
+    return res.code(204).send();
+  });
+
+  app.get<{ Params: { modo: string } }>("/clubes/ranking/:modo", async (req) => {
+    const modo = z.enum(MODOS).parse(req.params.modo);
+    return comoJugador(o.base, null, (c) => tablaClubes(c, modo));
+  });
+
+  /** Hace pública la repetición de una partida propia para compartir el enlace. */
+  app.post<{ Params: { id: string } }>("/yo/partidas/:id/compartir", async (req, res) => {
+    const j = await quien(req);
+    const id = Uuid.parse(req.params.id);
+    const ok = await comoJugador(o.base, j, (c) => compartirPartida(c, id));
+    if (!ok) throw new ErrorApi(404, "partida", "No encontramos esa partida entre las tuyas");
+    return res.code(204).send();
+  });
+
+  app.get<{ Params: { id: string } }>("/repeticiones/:id", async (req) => {
+    const id = Uuid.parse(req.params.id);
+    const r = await comoJugador(o.base, null, (c) => repeticionCompartida(c, id));
+    if (!r) throw new ErrorApi(404, "repeticion", "Esa repetición no existe o no es pública");
+    return r;
   });
 
   // ---------- Monedas y cosméticos ----------

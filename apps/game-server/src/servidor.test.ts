@@ -84,10 +84,15 @@ describe("servidor de partidas", () => {
     const [ra, rb] = await Promise.all([a.esperar("resultado"), b.esperar("resultado")]);
     expect(ra.hash).toBe(rb.hash);
 
-    const rep = (await (await fetch(`http://${base}/salas/${sala}/repeticion`)).json()) as {
+    // En juego no hay repetición completa; el espectador va con retraso.
+    expect((await fetch(`http://${base}/salas/${sala}/repeticion`)).status).toBe(409);
+    const mirar = (await (await fetch(`http://${base}/salas/${sala}/espectador`)).json()) as {
       entradas: unknown[];
+      completa: boolean;
     };
-    expect(rep.entradas).toHaveLength(1);
+    expect(mirar).toMatchObject({ entradas: [], completa: false });
+    const vivo = (await (await fetch(`http://${base}/en-vivo`)).json()) as { salas: { sala: string }[] };
+    expect(vivo.salas.map((s) => s.sala)).toContain(sala);
     a.ws.close();
     b.ws.close();
   });
