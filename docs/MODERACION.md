@@ -1,7 +1,8 @@
 # Anti-trampas y moderación
 
 Nada se sanciona de forma automática. Las señales y los reportes abren un
-caso, y una persona de moderación decide después de ver las repeticiones.
+caso, y una persona de moderación decide después de ver las repeticiones. La
+rutina diaria y el canal de soporte están en [SOPORTE.md](SOPORTE.md).
 
 ## Señales
 

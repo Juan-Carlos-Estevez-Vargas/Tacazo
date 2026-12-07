@@ -134,6 +134,7 @@ subirlo se publica el release con sus notas, y los cambios quedan en el
 | [Multijugador](docs/MULTIJUGADOR.md) | Mensajes, reconexión, matchmaking y ranking |
 | [Moderación](docs/MODERACION.md) | Señales anti-trampas, reportes, sanciones y apelaciones |
 | [Economía](docs/ECONOMIA.md) | Monedas, salas por nivel, cosméticos, anuncios y tienda |
+| [Soporte](docs/SOPORTE.md) | Canal de soporte, rutina de moderación y cómo publicar una versión |
 | [Marca](docs/MARCA.md) | Logo, colores, tipografía, sonido y animación |
 | [Arquitectura](docs/ARQUITECTURA.md) | Piezas del sistema y cómo se conectan |
 | [Diagramas](docs/DIAGRAMAS.md) | Diagramas en Mermaid de la arquitectura y de cada flujo |
