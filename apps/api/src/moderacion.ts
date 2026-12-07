@@ -8,7 +8,7 @@ import { ENGINE_VERSION, type Repeticion } from "@tacazo/core";
 import { comoRol, type Base, type Consulta } from "./db.js";
 import { evaluar, muestrasVacias, muestrear, type Muestras, type Senal, type Umbrales } from "./senales.js";
 
-export const MOTIVOS = ["trampa", "nombre", "abandono", "otro"] as const;
+export const MOTIVOS = ["trampa", "nombre", "abandono", "chat", "otro"] as const;
 export type MotivoReporte = (typeof MOTIVOS)[number];
 export const REPORTES_POR_DIA = 10;
 /** Autores distintos que reportan trampa en 30 días para abrir un caso. */

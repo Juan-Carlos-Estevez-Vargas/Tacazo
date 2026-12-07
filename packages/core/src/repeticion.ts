@@ -1,3 +1,4 @@
+import type { LineaChat } from "./protocolo.js";
 import {
   createWorld,
   simulateShot,
@@ -48,6 +49,8 @@ export interface Repeticion {
   readonly entradas: readonly EntradaRepeticion[];
   readonly ganador: Jugador | null;
   readonly motivo: string | null;
+  /** Chat de la partida (ya limpio), con la entrada en que se dijo; para moderación. */
+  readonly chat?: readonly (LineaChat & { readonly entrada: number })[];
 }
 
 export interface PasoRepeticion {

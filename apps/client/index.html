@@ -177,6 +177,42 @@
         flex-wrap: wrap;
         font-size: 13px;
       }
+      #chat {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-width: 720px;
+        margin: 0 auto;
+        width: 100%;
+        font-size: 13px;
+      }
+      #chat[hidden] {
+        display: none;
+      }
+      #chat-lineas p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      #chat-frases,
+      #chat-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #chat-frases button {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      #chat-texto {
+        flex: 1 1 160px;
+        min-width: 0;
+        font: inherit;
+        color: var(--marfil);
+        background: transparent;
+        border: 1px solid var(--borde);
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
       #enlace[hidden],
       #buscando[hidden],
       #torneo-barra[hidden],
@@ -578,6 +614,22 @@
         <input id="enlace-url" readonly aria-label="Enlace de la partida" data-t-aria="html.enlacePartida" />
         <button id="copiar-enlace" type="button">Copiar enlace</button>
       </div>
+      <section id="chat" hidden aria-label="Chat" data-t-aria="html.chat">
+        <div id="chat-lineas" aria-live="polite"></div>
+        <div id="chat-frases"></div>
+        <form id="chat-form">
+          <input
+            id="chat-texto"
+            autocomplete="off"
+            aria-label="Escribe un mensaje"
+            data-t-aria="html.chatEscribe"
+            placeholder="Escribe…"
+            data-t-placeholder="html.chatEscribe"
+          />
+          <button type="submit" data-t="html.chatEnviar">Enviar</button>
+          <button id="chat-bloquear" type="button"></button>
+        </form>
+      </section>
       <div id="torneo-barra" hidden>
         <span id="torneo-barra-texto" role="status" aria-live="polite"></span>
         <button id="torneo-ver" type="button" data-t="html.verCuadro">Ver cuadro</button>
@@ -660,6 +712,9 @@
         /></label>
         <button id="privacidad" type="button" hidden data-t="html.privacidad">Privacidad</button>
         <label class="casilla-pie"
+          ><input id="chat-activo" type="checkbox" checked /> <span data-t="html.chat">Chat</span></label
+        >
+        <label class="casilla-pie"
           ><input id="daltonico" type="checkbox" />
           <span data-t="html.daltonico">Bolas con número</span></label
         >
@@ -695,6 +750,7 @@
       <form method="dialog">
         <h2 id="sala-titulo" data-t="html.clasificatoria">Clasificatoria</h2>
         <p class="saldo" id="saldo-texto"></p>
+        <p class="nota" id="evento-texto" role="status"></p>
         <div id="salas" class="salas"></div>
         <button id="diario" type="button"></button>
         <button id="anuncio-premio" type="button" hidden></button>
@@ -799,6 +855,7 @@
             Temporadas
           </button>
           <button type="button" role="tab" data-pestana="vivo" data-t="html.pestanaVivo">En vivo</button>
+          <button type="button" role="tab" data-pestana="logros" data-t="html.pestanaLogros">Logros</button>
         </div>
         <div id="social-cuerpo" class="historial" role="tabpanel"></div>
         <div class="acciones">

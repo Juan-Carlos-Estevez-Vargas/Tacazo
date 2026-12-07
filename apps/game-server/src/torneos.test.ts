@@ -11,6 +11,9 @@ import type { Conexion, Reloj } from "./sala.js";
 import { ServidorPartidas } from "./servidor.js";
 import { INSCRITO_SIN_VER_MS, PLAZO_LLAVE_MS } from "./torneos.js";
 
+/** Un miércoles a media mañana: sin eventos que den bonos, para que los saldos cuadren. */
+const SIN_EVENTO = () => Date.UTC(2026, 0, 7, 15);
+
 class RelojFalso implements Reloj {
   t = 1_000_000;
   private tareas: { en: number; fn: () => void; vivo: boolean }[] = [];
@@ -71,7 +74,12 @@ const torneo = (metodo: "GET" | "POST" | "DELETE", token?: string, cuerpo?: unkn
 beforeAll(async () => {
   base = await baseEnMemoria();
   await migrar(base, await leerMigraciones());
-  servidor = new ServidorPartidas({ secreto: SECRETO, origenes: [], reloj, datos: datosPg(base) });
+  servidor = new ServidorPartidas({
+    secreto: SECRETO,
+    origenes: [],
+    reloj,
+    datos: datosPg(base, SIN_EVENTO),
+  });
   url = `http://127.0.0.1:${await servidor.escuchar(0, "127.0.0.1")}`;
 }, 30_000);
 

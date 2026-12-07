@@ -39,9 +39,26 @@ Las repeticiones de otra versión del motor no se miden: la física cambió.
 ## Reportes
 
 Desde el final de una partida, cada jugador puede reportar al rival una vez
-por partida, con motivo `trampa`, `nombre`, `abandono` u `otro` y hasta 500
+por partida, con motivo `trampa`, `nombre`, `abandono`, `chat` u `otro` y hasta 500
 caracteres. Máximo 10 reportes por día. La base solo acepta reportes de
 partidas en las que jugaron los dos, y nadie ve reportes ajenos.
+
+## Chat
+
+El chat de partida (`packages/core/src/chat.ts`) tiene frases rápidas y texto
+de hasta 80 caracteres. El servidor de partidas limpia cada línea antes de
+reenviarla: tapa groserías en español, inglés y portugués (también con letras
+repetidas, números en lugar de letras o letras separadas), enlaces, correos y
+números de 6 cifras o más. Cada jugador puede mandar una línea cada 2 s (con
+ráfagas de 3) y se guardan hasta 200 por partida.
+
+- El chat va en la repetición que se guarda (para revisar un reporte con
+  motivo «Chat ofensivo»), pero no en la repetición pública ni en la del
+  espectador.
+- Cada quien puede apagar el chat o bloquear a un rival por su nombre; el
+  bloqueo se recuerda en su dispositivo.
+- El filtro es una primera barrera. Lo que se escape se reporta y lo revisa una
+  persona, como cualquier otro reporte.
 
 ## Sanciones
 

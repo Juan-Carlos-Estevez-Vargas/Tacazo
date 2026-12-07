@@ -59,6 +59,36 @@ Eliminación directa de 8 o 16 jugadores, en cualquier modo. Código:
   no paga dos veces. Si el servidor se reinicia a mitad de torneo, las
   entradas se devuelven solas a las 12 horas.
 
+## Eventos y logros
+
+Los eventos se repiten cada semana en hora de Colombia y no necesitan
+configuración (`apps/api/src/eventos.ts`):
+
+| Evento | Cuándo | Qué da |
+| --- | --- | --- |
+| Fin de semana | Sábado 00:00 a domingo 23:59 | Premio diario doble |
+| Hora feliz | Todos los días, 19:00 a 21:00 | El ganador de una clasificatoria recibe 25 % del premio de la sala extra |
+
+El bono de la hora feliz sale de emisión con la clave `bono:<partida>`, así que
+no se paga dos veces. Los logros (`apps/api/src/logros.ts`) se miden con lo que
+ya está en la base y su premio se cobra una vez con la clave
+`logro:<id>:<jugador>`:
+
+| Logro | Meta | Premio |
+| --- | --- | --- |
+| Primera victoria | 1 clasificatoria ganada | 100 |
+| Diez victorias | 10 | 300 |
+| Cincuenta victorias | 50 | 800 |
+| Cien partidas | 100 clasificatorias | 500 |
+| Juega los seis modos | Una clasificatoria en cada modo | 300 |
+| Campeón de torneo | 1 torneo ganado | 500 |
+| Cinco amigos | 5 amistades | 150 |
+| Únete a un club | Estar en un club | 100 |
+| Comparte una repetición | 1 | 50 |
+
+Los dos son fuentes de monedas: el panel de fuentes y sumideros los muestra
+como `evento` y `logro`.
+
 ## Cosméticos
 
 | Objeto | Cómo se consigue |

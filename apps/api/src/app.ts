@@ -43,7 +43,7 @@ import {
   diarioCobrado,
   hastaManana,
   inventario,
-  PREMIO_DIARIO,
+  premioDiario,
   revisarEquipo,
   saldo,
   SaldoInsuficiente,
@@ -74,6 +74,8 @@ import {
   temporadas,
   unirseClub,
 } from "./social.js";
+import { eventosActivos, proximoEvento } from "./eventos.js";
+import { cobrados, cobrarLogro, logroPorId, medir, progreso } from "./logros.js";
 
 export interface OpcionesApi {
   readonly base: Base;
@@ -455,6 +457,32 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
     return comoJugador(o.base, null, (c) => tablaClubes(c, modo));
   });
 
+  // ---------- Eventos y logros ----------
+
+  app.get("/eventos", async () => {
+    const t = ahora();
+    return { activos: eventosActivos(t), proximo: proximoEvento(t) };
+  });
+
+  app.get("/yo/logros", async (req) => {
+    const j = await quien(req);
+    const medidas = await comoJugador(o.base, j, (c) => medir(c, j));
+    const ya = await comoMonedas(o.base, (c) => cobrados(c, j));
+    return progreso(medidas, ya);
+  });
+
+  app.post<{ Params: { id: string } }>("/yo/logros/:id/cobrar", async (req) => {
+    const j = await quien(req);
+    const l = logroPorId(z.string().max(40).parse(req.params.id));
+    if (!l) throw new ErrorApi(404, "logro", "Ese logro no existe");
+    const medidas = await comoJugador(o.base, j, (c) => medir(c, j));
+    if (medidas[l.medida] < l.meta) throw new ErrorApi(409, "logro", "Todavía no tienes ese logro");
+    return comoMonedas(o.base, async (c) => {
+      if (!(await cobrarLogro(c, j, l))) throw new ErrorApi(409, "logro", "Ya cobraste ese logro");
+      return { monto: l.premio, saldo: await saldo(c, j) };
+    });
+  });
+
   /** Hace pública la repetición de una partida propia para compartir el enlace. */
   app.post<{ Params: { id: string } }>("/yo/partidas/:id/compartir", async (req, res) => {
     const j = await quien(req);
@@ -495,7 +523,7 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
       return {
         saldo: s,
         salas: SALAS,
-        diario: { monto: PREMIO_DIARIO, disponible: !cobrado, enMs: cobrado ? hastaManana(t) : 0 },
+        diario: { monto: premioDiario(t), disponible: !cobrado, enMs: cobrado ? hastaManana(t) : 0 },
         // Solo se ofrece cuando no alcanza para la sala más barata.
         anuncio: { monto: PREMIO_ANUNCIO, restantes, disponible: s < ENTRADA_MINIMA && restantes > 0 },
       };
@@ -505,9 +533,10 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
   app.post("/monedas/diario", async (req) => {
     const j = await quien(req);
     return comoMonedas(o.base, async (c) => {
-      const cobrado = await cobrarDiario(c, j, ahora());
+      const t = ahora();
+      const cobrado = await cobrarDiario(c, j, t);
       if (!cobrado) throw new ErrorApi(409, "diario", "Ya cobraste el premio de hoy");
-      return { monto: PREMIO_DIARIO, saldo: await saldo(c, j) };
+      return { monto: premioDiario(t), saldo: await saldo(c, j) };
     });
   });
 

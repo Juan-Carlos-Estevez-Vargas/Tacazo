@@ -43,7 +43,8 @@ import {
 } from "./cuenta.js";
 import { prepararHistorial } from "./historial.js";
 import { prepararTorneo } from "./torneo.js";
-import { prepararSocial, repeticionCompartida } from "./social.js";
+import { prepararSocial, repeticionCompartida, textoEvento } from "./social.js";
+import { prepararChat, type Chat } from "./chat.js";
 import { pedirAceptacion, prepararMisDatos } from "./legal.js";
 import { Red, asientoGuardado, crearSala, unirseSala, urlServidor, type Asiento } from "./red.js";
 import { Grabacion, eventosEnTiempo } from "./reproduccion.js";
@@ -143,6 +144,7 @@ export class Juego {
   private historial: { actualizar(): void } | null = null;
   private torneo: { abrir(): Promise<void> } | null = null;
   private social: { actualizar(): void } | null = null;
+  private chat: Chat | null = null;
   /** La partida en red es de un torneo (cambia el texto de espera). */
   private enTorneo = false;
   /** Ya se revisó en esta visita que aceptó las versiones vigentes. */
@@ -234,6 +236,11 @@ export class Juego {
       modo: () => this.elegido,
       mirar: (sala) => void this.mirarSala(sala),
     });
+    this.chat = prepararChat({
+      enviar: (m) => this.red?.enviar(m),
+      nombre: (j) => this.nombres[j],
+      yo: () => this.yo,
+    });
     this.vista.alAjustar = () => this.redibujar();
     const stage = this.vista.app.stage;
     stage.on("pointerdown", (e) => this.alTocar(e));
@@ -318,6 +325,8 @@ export class Juego {
   }
 
   private salirDeLaRed(): void {
+    this.chat?.mostrar(false);
+    this.chat?.limpiar();
     this.red?.cerrar();
     this.red = null;
     this.asiento = null;
@@ -498,6 +507,11 @@ export class Juego {
   }
 
   private alMensaje(m: MensajeServidor): void {
+    // El chat no espera a que termine la animación.
+    if (m.t === "chat") {
+      this.chat?.recibir(m);
+      return;
+    }
     if (this.fase === "animando" && m.t !== "apunta") {
       this.cola.push(m);
       return;
@@ -555,6 +569,7 @@ export class Juego {
       e.jugadores[0]?.nombre || msg().comun.jugador(1),
       e.jugadores[1]?.nombre || msg().comun.esperando,
     ];
+    if (this.modo === "red") this.chat?.mostrar(true);
     // Una silla vacía no cuenta como desconectada.
     const conectado = (j: Snapshot["jugadores"][number] | undefined) => !j?.nombre || j.conectado;
     this.conectados = [conectado(e.jugadores[0]), conectado(e.jugadores[1])];
@@ -860,6 +875,7 @@ export class Juego {
   private async elegirSala(yo: Invitado): Promise<string | null> {
     const m = await monedas(yo);
     const d = $<HTMLDialogElement>("dialogo-sala");
+    void textoEvento().then((x) => ($("evento-texto").textContent = x));
     const fmt = numero;
     const t = msg().sala;
     const pintarSaldo = (s: number) => {

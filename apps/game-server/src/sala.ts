@@ -8,7 +8,9 @@ import {
   simulateShot,
   worldHash,
   type BallInit,
+  limpiarChat,
   type EntradaRepeticion,
+  type LineaChat,
   type EstadoReglas,
   type Modo,
   type ModoId,
@@ -56,6 +58,8 @@ interface Silla {
   seq: number;
   rechazos: number;
   readonly apuntar: Cubeta;
+  /** Chat: una línea cada 2 s, con ráfagas de 3. */
+  readonly charla: Cubeta;
   cancelarEspera: (() => void) | null;
 }
 
@@ -74,6 +78,7 @@ export class Sala {
   private readonly entradas: EntradaRepeticion[] = [];
   /** Cuándo pasó cada entrada (para el espectador con retraso). */
   private readonly momentos: number[] = [];
+  private readonly chat: (LineaChat & { entrada: number })[] = [];
   private turnoVence: number | null = null;
   private cancelarTurno: (() => void) | null = null;
   readonly creada: number;
@@ -107,6 +112,7 @@ export class Sala {
       seq: 0,
       rechazos: 0,
       apuntar: new Cubeta(10, 10, this.reloj.ahora()),
+      charla: new Cubeta(0.5, 3, this.reloj.ahora()),
       cancelarEspera: null,
     };
     return true;
@@ -172,7 +178,30 @@ export class Sala {
       if (motivo) this.rechazar(s, motivo);
       return;
     }
+    if (m.t === "chat") {
+      this.charlar(jugador, s, m);
+      return;
+    }
     this.rechazar(s, "Ya saludaste");
+  }
+
+  /** Máximo de líneas de chat que se guardan por partida. */
+  static readonly MAX_LINEAS_CHAT = 200;
+
+  /** Reenvía una línea de chat a los dos (el texto, ya limpio). Lo que sobra se ignora. */
+  private charlar(jugador: Jugador, s: Silla, m: Extract<MensajeCliente, { t: "chat" }>): void {
+    if (this.fase === "esperando") return;
+    if (!s.charla.tomar(this.reloj.ahora())) return;
+    if (this.chat.length >= Sala.MAX_LINEAS_CHAT) return;
+    let linea: LineaChat;
+    if ("frase" in m) linea = { jugador, frase: m.frase };
+    else {
+      const texto = limpiarChat(m.texto);
+      if (!texto) return;
+      linea = { jugador, texto };
+    }
+    this.chat.push({ ...linea, entrada: this.entradas.length });
+    this.difundir({ t: "chat", ...linea });
   }
 
   private rechazar(s: Silla, motivo: string): void {
@@ -336,7 +365,7 @@ export class Sala {
     let n = 0;
     while (n < this.momentos.length && this.momentos[n]! <= limite) n++;
     const completa = this.fase === "terminada" && n === this.entradas.length;
-    const r = this.repeticion();
+    const r = this.repeticion(false);
     return {
       ...r,
       entradas: this.entradas.slice(0, n),
@@ -346,7 +375,8 @@ export class Sala {
     };
   }
 
-  repeticion(): Repeticion {
+  /** La repetición. El chat solo va en la que se guarda (para moderación), no en la pública. */
+  repeticion(conChat = true): Repeticion {
     return {
       formato: 1,
       motor: ENGINE_VERSION,
@@ -359,6 +389,7 @@ export class Sala {
       entradas: [...this.entradas],
       ganador: this.reglas.winner,
       motivo: this.reglas.loss,
+      ...(conChat && this.chat.length ? { chat: [...this.chat] } : {}),
     };
   }
 }
