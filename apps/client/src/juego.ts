@@ -35,6 +35,7 @@ import {
   cobrarDiario,
   hayInvitado,
   invitado,
+  invitadoGuardado,
   legalPendiente,
   monedas,
   sesionJuego,
@@ -53,6 +54,8 @@ import { Musica, volumenes } from "./musica.js";
 import type { TacazoNativo } from "./nativo.js";
 import { Sonido } from "./sonido.js";
 import { Anuncios } from "./anuncios.js";
+import { cobrarSinAnuncio, misDerechos, prepararTienda, tienda } from "./tienda.js";
+import type { Equipado } from "./cosmeticos.js";
 import {
   alCambiarIdioma,
   cambiarIdioma,
@@ -234,6 +237,16 @@ export class Juego {
       },
       aviso: (t) => this.aviso(t),
     });
+    prepararTienda({
+      jugador: () => this.jugadorListo(msg().html.tiendaTitulo),
+      vestir: (e) => this.vestir(e),
+      cambio: () => this.historial?.actualizar(),
+    });
+    const guardado = invitadoGuardado();
+    if (guardado)
+      void tienda(guardado)
+        .then((t) => this.vestir(t.equipado))
+        .catch(() => undefined);
     this.social = prepararSocial({
       jugador: () => this.jugadorListo(msg().social.titulo),
       modo: () => this.elegido,
@@ -273,7 +286,7 @@ export class Juego {
   private ponerModo(id: ModoId): void {
     this.juegoId = id;
     this.vista.cambiarMesa(this.juego.mesa, opcionesMesa(id, this.juego));
-    this.vista3d?.cambiarMesa(this.juego.mesa, this.vista.estilo);
+    this.vista3d?.cambiarMesa(this.juego.mesa, this.vista.estilo, this.vista.colorPano);
   }
 
   /** Carga la vista 3D la primera vez que se pide (three.js va en otro archivo). */
@@ -289,7 +302,7 @@ export class Juego {
           this.enviarApuntado();
           this.redibujar();
         };
-        v.cambiarMesa(this.juego.mesa, this.vista.estilo);
+        v.cambiarMesa(this.juego.mesa, this.vista.estilo, this.vista.colorPano);
         this.vista3d = v;
       } catch {
         this.quiere3d = false;
@@ -929,6 +942,12 @@ export class Juego {
     });
   }
 
+  /** Pinta la mesa (2D y 3D) con los cosméticos equipados. */
+  private vestir(e: Equipado): void {
+    this.vista.vestir(e);
+    this.vista3d?.cambiarMesa(this.juego.mesa, this.vista.estilo, this.vista.colorPano);
+  }
+
   /** Muestra el saldo y las salas; devuelve la sala elegida o null. */
   private async elegirSala(yo: Invitado): Promise<string | null> {
     const m = await monedas(yo);
@@ -975,38 +994,58 @@ export class Juego {
     };
     const anuncio = $<HTMLButtonElement>("anuncio-premio");
     const nativo = (window as unknown as { TacazoNativo?: TacazoNativo }).TacazoNativo;
-    // En la web no hay forma de que la red confirme el anuncio al servidor: solo en la app.
-    anuncio.hidden = !nativo || !m.anuncio.disponible;
-    anuncio.textContent = t.verAnuncio(fmt(m.anuncio.monto), m.anuncio.restantes);
-    anuncio.onclick = () => {
-      if (!nativo) return;
-      anuncio.disabled = true;
-      anuncio.textContent = t.cargandoAnuncio;
-      void nativo
-        .anuncioConPremio(yo.jugador)
-        .then(async (visto) => {
-          if (!visto) {
-            anuncio.textContent = t.anuncioIncompleto;
-            return;
-          }
-          // El premio llega cuando la red de anuncios avisa al servidor.
-          anuncio.textContent = t.esperandoConfirmacion;
-          for (let i = 0; i < 8; i++) {
-            await new Promise((r) => setTimeout(r, 1000));
-            const s = (await monedas(yo)).saldo;
-            if (s > m.saldo) {
-              pintarSaldo(s);
-              anuncio.textContent = t.listo(fmt(s - m.saldo));
+    // Con «Sin anuncios» comprado, el premio se cobra sin ver el anuncio (también en la web).
+    const sinAnuncios =
+      m.anuncio.disponible && (await misDerechos(yo).catch((): string[] => [])).includes("sin-anuncios");
+    if (sinAnuncios) {
+      anuncio.hidden = false;
+      anuncio.disabled = false;
+      anuncio.textContent = msg().tienda.sinAnuncio(fmt(m.anuncio.monto));
+      anuncio.onclick = () => {
+        anuncio.disabled = true;
+        void cobrarSinAnuncio(yo)
+          .then((r) => {
+            pintarSaldo(r.saldo);
+            anuncio.textContent = t.listo(fmt(r.monto));
+          })
+          .catch((e: unknown) => {
+            anuncio.textContent = e instanceof Error ? e.message : t.noAnuncio;
+          });
+      };
+    } else {
+      // En la web no hay forma de que la red confirme el anuncio al servidor: solo en la app.
+      anuncio.hidden = !nativo || !m.anuncio.disponible;
+      anuncio.textContent = t.verAnuncio(fmt(m.anuncio.monto), m.anuncio.restantes);
+      anuncio.onclick = () => {
+        if (!nativo) return;
+        anuncio.disabled = true;
+        anuncio.textContent = t.cargandoAnuncio;
+        void nativo
+          .anuncioConPremio(yo.jugador)
+          .then(async (visto) => {
+            if (!visto) {
+              anuncio.textContent = t.anuncioIncompleto;
               return;
             }
-          }
-          anuncio.textContent = t.premioLlegara;
-        })
-        .catch(() => {
-          anuncio.textContent = t.noAnuncio;
-        });
-    };
-    anuncio.disabled = false;
+            // El premio llega cuando la red de anuncios avisa al servidor.
+            anuncio.textContent = t.esperandoConfirmacion;
+            for (let i = 0; i < 8; i++) {
+              await new Promise((r) => setTimeout(r, 1000));
+              const s = (await monedas(yo)).saldo;
+              if (s > m.saldo) {
+                pintarSaldo(s);
+                anuncio.textContent = t.listo(fmt(s - m.saldo));
+                return;
+              }
+            }
+            anuncio.textContent = t.premioLlegara;
+          })
+          .catch(() => {
+            anuncio.textContent = t.noAnuncio;
+          });
+      };
+      anuncio.disabled = false;
+    }
     pintarSaldo(m.saldo);
     d.returnValue = "";
     d.showModal();

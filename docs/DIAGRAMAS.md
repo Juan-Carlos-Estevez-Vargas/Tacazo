@@ -165,6 +165,22 @@ erDiagram
     uuid jugador
     text objeto
   }
+  JUGADORES ||--o{ COMPRAS : paga
+  JUGADORES ||--o{ DERECHOS : tiene
+  COMPRAS |o--o{ DERECHOS : da
+  COMPRAS {
+    uuid id
+    text tienda "google, apple"
+    text transaccion "única por tienda"
+    text producto
+    int precio_cop
+    text estado "pagada, reembolsada"
+  }
+  DERECHOS {
+    uuid jugador
+    text derecho "pase:2027-T1, sin-anuncios"
+    timestamptz hasta
+  }
 ```
 
 Migraciones en `apps/api/migraciones/`. Seguridad por fila: con el rol

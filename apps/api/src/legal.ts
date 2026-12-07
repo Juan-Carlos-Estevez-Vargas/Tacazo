@@ -100,6 +100,11 @@ export function exportarDatos(base: Base, jugador: string, ahora: number) {
          WHERE a.jugador = $1 ORDER BY m.creado`,
       ),
       inventario: await una("SELECT objeto, obtenido FROM inventario WHERE jugador = $1"),
+      compras: await una(
+        `SELECT tienda, producto, transaccion, precio_cop, prueba, estado, creada, reembolsada
+         FROM compras WHERE jugador = $1 ORDER BY creada`,
+      ),
+      derechos: await una("SELECT derecho, hasta FROM derechos WHERE jugador = $1"),
       reportesHechos: await una("SELECT motivo, detalle, creado FROM reportes WHERE autor = $1"),
       sanciones: await una("SELECT * FROM sanciones WHERE jugador = $1"),
     };
@@ -107,9 +112,10 @@ export function exportarDatos(base: Base, jugador: string, ahora: number) {
 }
 
 /**
- * Borra la cuenta: nombre y país fuera, cuenta desligada, sin rating, amigos
- * ni cosméticos. No se puede deshacer. Las sesiones de invitado dejan de
- * valer porque `jugadorVivo` lo revisa.
+ * Borra la cuenta: nombre y país fuera, cuenta desligada, sin rating, amigos,
+ * cosméticos ni derechos comprados (las compras quedan por contabilidad). No
+ * se puede deshacer. Las sesiones de invitado dejan de valer porque
+ * `jugadorVivo` lo revisa.
  */
 export function borrarJugador(base: Base, jugador: string): Promise<boolean> {
   return comoRol(base, "tacazo_cuentas", null, async (c) => {
@@ -122,6 +128,7 @@ export function borrarJugador(base: Base, jugador: string): Promise<boolean> {
     await c.query("DELETE FROM ratings WHERE jugador = $1", [jugador]);
     await c.query("DELETE FROM amistades WHERE a = $1 OR b = $1", [jugador]);
     await c.query("DELETE FROM inventario WHERE jugador = $1", [jugador]);
+    await c.query("DELETE FROM derechos WHERE jugador = $1", [jugador]);
     await c.query("DELETE FROM solicitudes_amistad WHERE de = $1 OR para = $1", [jugador]);
     await c.query("DELETE FROM club_miembros WHERE jugador = $1", [jugador]);
     await c.query("DELETE FROM ratings_temporada WHERE jugador = $1", [jugador]);

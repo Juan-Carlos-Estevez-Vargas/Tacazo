@@ -328,6 +328,7 @@ describe("monedas y tienda por HTTP", () => {
     expect(m.salas.map((s: { id: string }) => s.id)).toEqual(["barrio", "club", "campeonato"]);
     expect((await pedir("POST", "/monedas/diario", token)).json()).toEqual({
       monto: diario,
+      extra: 0,
       saldo: 500 + diario,
     });
     const otra = await pedir("POST", "/monedas/diario", token);

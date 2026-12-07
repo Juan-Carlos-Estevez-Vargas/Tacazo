@@ -19,7 +19,9 @@ export type TipoMovimiento =
   | "compra"
   | "ajuste"
   | "evento"
-  | "logro";
+  | "logro"
+  | "real"
+  | "reembolso";
 
 export type Asiento =
   | { readonly jugador: string; readonly monto: number }
@@ -248,6 +250,8 @@ export interface Objeto {
   /** Se compra con monedas, o se desbloquea con partidas clasificatorias jugadas. */
   readonly precio?: number;
   readonly partidas?: number;
+  /** Solo se consigue en la tienda con dinero real. */
+  readonly soloTienda?: true;
 }
 
 export const CATALOGO: readonly Objeto[] = [
@@ -262,6 +266,8 @@ export const CATALOGO: readonly Objeto[] = [
   { id: "marco_madera", ranura: "marco", nombre: "Marco de madera", precio: 0 },
   { id: "marco_bronce", ranura: "marco", nombre: "Marco de bronce", partidas: 10 },
   { id: "marco_oro", ranura: "marco", nombre: "Marco de oro", precio: 5000 },
+  { id: "taco_dorado", ranura: "taco", nombre: "Taco dorado", soloTienda: true },
+  { id: "pano_noche", ranura: "pano", nombre: "Paño noche", soloTienda: true },
 ];
 
 export const objetoPorId = (id: string) => CATALOGO.find((o) => o.id === id);
@@ -290,6 +296,7 @@ export async function conseguir(
   if (o.precio === 0) return "ya";
   const ya = await c.query("SELECT 1 FROM inventario WHERE jugador = $1 AND objeto = $2", [jugador, o.id]);
   if (ya.rows.length) return "ya";
+  if (o.soloTienda) throw new Error("Este objeto solo se consigue en la tienda");
   if (o.partidas !== undefined) {
     if (partidasJugadas < o.partidas)
       throw new Error(`Se desbloquea con ${o.partidas} partidas clasificatorias`);

@@ -1,8 +1,9 @@
 # Economía
 
 Tacazo es **gratis**. Todo se gana jugando; las monedas son virtuales y nunca se
-cambian por dinero. El juego se sostiene con anuncios muy discretos. La tienda
-con dinero real queda para la fase 10.
+cambian por dinero. El juego se sostiene con anuncios muy discretos y una
+[tienda con dinero real](#tienda-con-dinero-real) opcional, apagada hasta tener
+cuentas en Google Play y la App Store, que no vende nada que dé ventaja en la mesa.
 
 ## Reglas
 
@@ -101,9 +102,12 @@ como `evento` y `logro`.
 | Marco de bronce | 10 clasificatorias jugadas |
 | Paño de torneo | 50 clasificatorias jugadas |
 | Taco del veterano | 100 clasificatorias jugadas |
+| Taco dorado, paño noche | Solo en la tienda con dinero real (no se muestran mientras esté cerrada) |
 
 El catálogo está en el código; la base solo guarda qué tiene cada jugador
-(`inventario`) y qué lleva puesto (`jugadores.equipado`).
+(`inventario`) y qué lleva puesto (`jugadores.equipado`). Los colores de cada
+objeto están en `apps/client/src/cosmeticos.ts`; la mesa 2D y la 3D se pintan
+con lo equipado. Se compran y equipan en «Tienda».
 
 ## Cómo funciona el libro
 
@@ -187,8 +191,62 @@ sequenceDiagram
   App->>API: GET /monedas hasta ver el saldo nuevo
 ```
 
-## Tienda (fase 10, más adelante)
+## Tienda con dinero real
 
-Tacos, monedas, pase de temporada, cosméticos y quitar anuncios. Recibos
-validados en el servidor, precio total visible antes de pagar y nada que dé
-ventaja en la mesa.
+Está **apagada**: la API solo la abre con `TACAZO_TIENDA_REAL=1` y las
+variables de al menos una tienda ([DESPLIEGUE.md](DESPLIEGUE.md#variables-de-entorno)).
+Además, el botón de pagar solo aparece dentro de la app cuando el puente nativo
+trae `comprar` (el plugin de pagos se instala al crear las cuentas). En la web
+nunca se cobra.
+
+| Producto | sku en las tiendas | Precio total (IVA incluido) | Da |
+| --- | --- | --- | --- |
+| 1.000 monedas | `tacazo_monedas_1000` | $4.900 | Monedas (consumible) |
+| 3.000 monedas | `tacazo_monedas_3000` | $12.900 | Monedas (consumible) |
+| 7.000 monedas | `tacazo_monedas_7000` | $24.900 | Monedas (consumible) |
+| Taco dorado | `tacazo_taco_dorado` | $5.900 | Cosmético |
+| Paño noche | `tacazo_pano_noche` | $5.900 | Cosmético |
+| Pase de temporada | `tacazo_pase_temporada` | $9.900 | +100 monedas en el premio diario hasta el fin del trimestre |
+| Sin anuncios | `tacazo_sin_anuncios` | $7.900 | Cobrar el premio por anuncio sin ver el anuncio (mismas reglas y límite) |
+
+Los precios están en `apps/api/src/tienda.ts`; en las consolas de las tiendas
+se crean los productos con esos sku y los mismos precios.
+
+### Reglas
+
+- **El cliente nunca dice «ya pagué»**: manda el recibo y el servidor lo valida
+  con la tienda antes de acreditar (`apps/api/src/recibos.ts`).
+  - Google Play: con una cuenta de servicio consulta la compra en la Android
+    Publisher API y la consume (monedas) o la reconoce (lo demás); si no, Google
+    la reembolsa sola a los 3 días. Los pagos pendientes no se acreditan hasta
+    que se confirmen.
+  - App Store: verifica la transacción firmada de StoreKit 2 (cadena de
+    certificados hasta Apple Root CA G3, fijada por su huella SHA-256; OID de
+    la App Store; firma ES256) y el bundle. Las compras del sandbox solo con
+    `APPLE_ACEPTAR_SANDBOX=1`.
+- La misma transacción no se acredita dos veces ni a otro jugador.
+- Solo mayores de edad (el último rango declarado debe ser 18+).
+- Se muestra siempre el precio total, con cuánto de él es IVA.
+- **Reembolsos**: Google avisa por Pub/Sub (`POST /tienda-real/google/avisos`,
+  firmado con OIDC por la cuenta configurada) y Apple por App Store Server
+  Notifications v2 (`POST /tienda-real/apple/avisos`, firmado como las
+  transacciones). Se quitan las monedas que le queden (el saldo nunca queda
+  negativo), el cosmético o el derecho.
+- Todo corre con el rol `tacazo_monedas`. Las compras quedan en `compras` (por
+  contabilidad, aunque se borre la cuenta) y lo que da el pase y «sin
+  anuncios» en `derechos`.
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant Tienda as Google Play / App Store
+  participant API
+  App->>Tienda: comprar(sku)
+  Tienda-->>App: recibo (purchaseToken o JWS)
+  App->>API: POST /tienda-real/google o /apple
+  API->>Tienda: valida (Android Publisher API o firma de Apple)
+  API->>API: acredita una vez (tacazo_monedas)
+  API-->>App: resultado y saldo
+  Tienda-->>API: aviso de reembolso
+  API->>API: quita lo que dio
+```

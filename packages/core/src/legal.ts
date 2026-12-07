@@ -4,8 +4,8 @@
  * pedir la aceptación y la API rechaza versiones viejas.
  */
 export const LEGAL = {
-  terminos: "2026-11-13",
-  privacidad: "2026-11-13",
+  terminos: "2026-12-07",
+  privacidad: "2026-12-07",
 } as const;
 
 /** Edad mínima para tener jugador con datos guardados. */
