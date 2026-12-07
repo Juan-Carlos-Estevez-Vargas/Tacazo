@@ -84,6 +84,10 @@ export function exportarDatos(base: Base, jugador: string, ahora: number) {
          FROM partidas WHERE jugador_a = $1 OR jugador_b = $1 ORDER BY terminada`,
       ),
       amistades: await una("SELECT * FROM amistades WHERE a = $1 OR b = $1"),
+      torneos: await una(
+        `SELECT id, modo, formato, campeon = $1 AS campeon, subcampeon = $1 AS subcampeon, terminado
+         FROM torneos WHERE $1 = ANY (jugadores) ORDER BY terminado`,
+      ),
       monedas: await una(
         `SELECT m.tipo, a.monto, m.creado FROM asientos a JOIN movimientos m ON m.id = a.movimiento
          WHERE a.jugador = $1 ORDER BY m.creado`,

@@ -42,6 +42,7 @@ import {
   type Invitado,
 } from "./cuenta.js";
 import { prepararHistorial } from "./historial.js";
+import { prepararTorneo } from "./torneo.js";
 import { pedirAceptacion, prepararMisDatos } from "./legal.js";
 import { Red, asientoGuardado, crearSala, unirseSala, urlServidor, type Asiento } from "./red.js";
 import { Grabacion, eventosEnTiempo } from "./reproduccion.js";
@@ -139,6 +140,9 @@ export class Juego {
   private readonly musica = new Musica(() => (this.sonido.activo ? this.sonido.audio : null));
   private misDatos: { actualizar(): void } | null = null;
   private historial: { actualizar(): void } | null = null;
+  private torneo: { abrir(): Promise<void> } | null = null;
+  /** La partida en red es de un torneo (cambia el texto de espera). */
+  private enTorneo = false;
   /** Ya se revisó en esta visita que aceptó las versiones vigentes. */
   private legalAlDia = false;
   private yo: Jugador = 0;
@@ -196,6 +200,23 @@ export class Juego {
     this.misDatos = prepararMisDatos(() => {
       this.legalAlDia = false;
       this.historial?.actualizar();
+    });
+    this.torneo = prepararTorneo({
+      sesion: async () => {
+        const yo = await this.jugadorListo(msg().html.torneoTitulo);
+        return yo ? sesionJuego(yo) : null;
+      },
+      modo: () => this.elegido,
+      salaActual: () => (this.modo === "red" ? (this.asiento?.sala ?? null) : null),
+      conectar: (a, rival) => {
+        asientoGuardado.guardar(a);
+        history.replaceState(null, "", `${location.pathname}?sala=${encodeURIComponent(a.sala)}`);
+        $("enlace").hidden = true;
+        this.conectarA(a);
+        this.enTorneo = true;
+        this.aviso(msg().torneo.tuPartida(rival));
+      },
+      aviso: (t) => this.aviso(t),
     });
     this.vista.alAjustar = () => this.redibujar();
     const stage = this.vista.app.stage;
@@ -379,6 +400,38 @@ export class Juego {
     }
   }
 
+  /**
+   * Se asegura de que haya jugador con sesión y con los textos legales
+   * vigentes aceptados. Devuelve null si la persona canceló.
+   */
+  private async jugadorListo(titulo: string): Promise<Invitado | null> {
+    let nombre = msg().comun.invitado;
+    let acepta: Acepta | null = null;
+    if (!hayInvitado()) {
+      const n = await this.pedirNombre(titulo);
+      if (n === null) return null;
+      nombre = n;
+      acepta = await pedirAceptacion();
+      if (!acepta) return null;
+    }
+    try {
+      const yo = await invitado(nombre, acepta);
+      this.misDatos?.actualizar();
+      this.historial?.actualizar();
+      if (acepta) this.legalAlDia = true;
+      if (!this.legalAlDia && (await legalPendiente(yo))) {
+        const nueva = await pedirAceptacion(true);
+        if (!nueva) return null;
+        await aceptarLegal(yo, nueva);
+      }
+      this.legalAlDia = true;
+      return yo;
+    } catch (e) {
+      this.aviso(e instanceof Error ? e.message : msg().cola.noBuscar);
+      return null;
+    }
+  }
+
   private async entrarASala(sala: string): Promise<void> {
     const guardado = asientoGuardado.leer(sala);
     if (guardado) {
@@ -402,6 +455,7 @@ export class Juego {
 
   private conectarA(a: Asiento): void {
     this.red?.cerrar();
+    this.enTorneo = false;
     this.modo = "red";
     this.asiento = a;
     this.yo = a.jugador;
@@ -484,7 +538,7 @@ export class Juego {
     this.turnoVence = e.turnoRestante === null ? null : performance.now() + e.turnoRestante;
     if (e.fase === "esperando") {
       this.fase = "esperando";
-      this.aviso(msg().juego.esperandoAmigo);
+      this.aviso(this.enTorneo ? msg().torneo.esperandoRival : msg().juego.esperandoAmigo);
     } else if (e.fase === "terminada") {
       this.fase = "fin";
       this.anunciarFin(e.reglas, null);
@@ -689,6 +743,7 @@ export class Juego {
       });
     });
     $("clasificatoria").addEventListener("click", () => void this.jugarClasificatoria());
+    $("torneo").addEventListener("click", () => void this.torneo?.abrir());
     $("cancelar-busqueda").addEventListener("click", () => this.cancelarBusqueda?.());
     $("ver-repeticion").addEventListener("click", () => void this.verRepeticion());
     $("copiar-enlace").addEventListener("click", () => {

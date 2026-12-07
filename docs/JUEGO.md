@@ -27,7 +27,7 @@ una banda queda fuera por ahora: sale cuando haya jugadores pidiéndola.
 | Práctica contra bot (3 niveles) | No | No |
 | Partida con amigo por enlace | No | No |
 | Clasificatoria por sala | Sí, la entrada de la sala | Sí |
-| Torneo (fase 7) | Sí | No; tiene su propio premio |
+| Torneo de 8 o 16 (ver [ECONOMIA.md](ECONOMIA.md#torneos)) | Sí, la entrada de su sala | No; tiene su propio premio |
 
 ## Reglas
 

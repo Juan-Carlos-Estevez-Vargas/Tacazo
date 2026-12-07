@@ -186,6 +186,9 @@ export async function devolverHuerfanas(
      FROM movimientos m JOIN asientos a ON a.movimiento = m.id AND a.jugador IS NOT NULL
      WHERE m.tipo = 'entrada'
        AND m.creado < to_timestamp($1::double precision / 1000)
+       -- Un torneo dura más que una partida: sus entradas esperan 12 horas.
+       AND (split_part(m.clave, ':', 2) NOT LIKE 'torneo-%'
+            OR m.creado < to_timestamp($1::double precision / 1000) - interval '9 hours')
        AND m.creado > to_timestamp($1::double precision / 1000) - interval '7 days'
        AND NOT EXISTS (SELECT 1 FROM movimientos p WHERE p.clave = 'premio:' || split_part(m.clave, ':', 2))
        AND NOT EXISTS (

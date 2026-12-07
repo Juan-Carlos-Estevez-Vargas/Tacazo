@@ -35,6 +35,10 @@
     "./prueba-db": {
       "types": "./dist/prueba-db.d.ts",
       "default": "./dist/prueba-db.js"
+    },
+    "./torneos": {
+      "types": "./dist/torneos.d.ts",
+      "default": "./dist/torneos.js"
     }
   },
   "scripts": {

@@ -17,6 +17,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { Colas, type EnCola } from "./emparejamiento.js";
 import { Cubeta, LimitePorClave } from "./limite.js";
 import { Sala, relojReal, type Conexion, type Reloj } from "./sala.js";
+import { Torneos } from "./torneos.js";
 import { firmarToken, leerToken } from "./token.js";
 
 export interface Config {
@@ -132,10 +133,23 @@ export class ServidorPartidas {
   >();
 
   private readonly alertar: Alertar;
+  /** Torneos de 8 y 16 (solo con base de datos, porque cobran entrada). */
+  readonly torneos: Torneos | null;
 
   constructor(private readonly config: Config) {
     this.reloj = config.reloj ?? relojReal;
     this.alertar = config.alertar ?? crearAlertas({ servicio: "partidas" });
+    this.torneos = config.datos
+      ? new Torneos(config.datos, this.reloj, this.alertar, (modo, a, b, alTerminar) => {
+          const id = randomBytes(9).toString("base64url");
+          const sala = new Sala(id, randomInt(0, 2 ** 32), this.reloj, modo);
+          sala.sentar(0, a.nombre);
+          sala.sentar(1, b.nombre);
+          sala.alTerminar = alTerminar;
+          this.salas.set(id, sala);
+          return { sala, tokens: [this.token(id, 0, a.nombre), this.token(id, 1, b.nombre)] };
+        })
+      : null;
     this.crearPorIp = new LimitePorClave(config.salasPorMinuto ?? 20, 60_000);
     this.http = createServer((req, res) => void this.atender(req, res));
     // Cortar peticiones lentas a propósito (slowloris).
@@ -267,8 +281,43 @@ export class ServidorPartidas {
     return this.responder(req, res, 202, { estado: "buscando" });
   }
 
+  /** Inscripción, estado y salida de torneos (`/torneo`). */
+  private async atenderTorneo(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const datos = this.config.datos;
+    const torneos = this.torneos;
+    if (!datos || !torneos)
+      return this.responder(req, res, 503, { error: "Los torneos no están disponibles", codigo: "sin_cola" });
+    const j = this.jugadorDe(req);
+    if (!j)
+      return this.responder(req, res, 401, { error: "Inicia sesión para jugar torneos", codigo: "sesion" });
+    if (req.method === "GET") return this.responder(req, res, 200, torneos.estado(j));
+    if (req.method === "DELETE") return this.responder(req, res, 200, torneos.salir(j));
+    if (req.method !== "POST") return this.responder(req, res, 405, { error: "Método no permitido" });
+    const cuerpo = (await leerCuerpo(req)) as Record<string, unknown>;
+    const modo = MODOS_COLA.find((m) => m === cuerpo.modo);
+    if (!modo || typeof cuerpo.formato !== "string")
+      return this.responder(req, res, 400, { error: "Modo o formato inválidos" });
+    const perfil = await datos.perfil(j, modo);
+    if (!perfil)
+      return this.responder(req, res, 401, { error: "No encontramos tu jugador", codigo: "sesion" });
+    if (!perfil.juega || !perfil.clasifica)
+      return this.responder(req, res, 403, {
+        error: "Tienes una sanción que no te deja jugar torneos",
+        codigo: "sancion_clasificatoria",
+      });
+    const r = await torneos.inscribir(
+      j,
+      { nombre: limpiarNombre(perfil.nombre), rating: perfil.rating, saldo: perfil.saldo },
+      modo,
+      cuerpo.formato,
+    );
+    if ("error" in r) return this.responder(req, res, r.codigo === "formato" ? 400 : 409, r);
+    return this.responder(req, res, 200, r);
+  }
+
   /** Forma parejas en las colas y les crea la sala. Se llama cada segundo. */
   emparejar(): number {
+    this.torneos?.tick();
     const ahora = this.reloj.ahora();
     for (const [j, e] of this.enCola) {
       if (e.tipo === "buscando" && ahora - e.visto > COLA_SIN_VER_MS) {
@@ -470,6 +519,14 @@ export class ServidorPartidas {
       }
 
       if (url.pathname === "/cola") return await this.atenderCola(req, res);
+      if (url.pathname === "/torneo") return await this.atenderTorneo(req, res);
+      if (req.method === "GET" && url.pathname === "/torneos") {
+        const modo = MODOS_COLA.find((m) => m === url.searchParams.get("modo")) ?? "bola8";
+        return this.responder(req, res, 200, {
+          disponibles: this.torneos !== null,
+          formatos: this.torneos?.formatos(modo) ?? [],
+        });
+      }
 
       if (partes[0] === "salas" && partes[1] && partes.length === 3) {
         const sala = this.salas.get(partes[1]);

@@ -17,6 +17,14 @@ import {
 } from "./monedas.js";
 import { REPETIDOS_RECIENTES } from "./constantes.js";
 import { MODOS, registrarPartida, type Modo } from "./ranking.js";
+import {
+  formatoPorId,
+  guardarTorneo,
+  pagarTorneo,
+  partidaTorneo,
+  salaDe,
+  type TorneoTerminado,
+} from "./torneos.js";
 
 export interface PerfilCola {
   readonly nombre: string;
@@ -37,6 +45,8 @@ export interface Clasificatoria {
   readonly ganador: string | null;
   readonly motivo: string | null;
   readonly repeticion: unknown;
+  /** Falso en partidas de torneo: se guardan para reportes pero no mueven el rating. */
+  readonly clasificatoria?: boolean;
 }
 
 export interface Datos {
@@ -49,6 +59,12 @@ export interface Datos {
   /** Paga al ganador o, si no hubo, devuelve las entradas. Repetirlo no paga dos veces. */
   liquidar(partida: string, nivel: string, a: string, b: string, ganador: string | null): Promise<void>;
   guardar(p: Clasificatoria): Promise<void>;
+  /** Cobra la entrada de un torneo a un jugador. Devuelve false si no le alcanza. */
+  cobrarTorneo(torneo: string, formato: string, jugador: string): Promise<boolean>;
+  /** Devuelve la entrada de un torneo (salió antes de empezar o se canceló). */
+  devolverTorneo(torneo: string, formato: string, jugador: string): Promise<void>;
+  /** Paga los premios y guarda el torneo. Repetirlo no paga dos veces. */
+  cerrarTorneo(t: TorneoTerminado): Promise<void>;
 }
 
 const nivelDe = (id: string) => {
@@ -118,7 +134,34 @@ export function datosPg(base: Base): Datos {
       }),
     guardar: (p) =>
       comoServidor(base, async (c) => {
-        await registrarPartida(c, { ...p, clasificatoria: true, motor: ENGINE_VERSION });
+        await registrarPartida(c, { ...p, clasificatoria: p.clasificatoria ?? true, motor: ENGINE_VERSION });
       }),
+    async cobrarTorneo(torneo, formato, jugador) {
+      const f = formatoPorId(formato);
+      if (!f) throw new Error(`Formato desconocido: ${formato}`);
+      try {
+        return await comoMonedas(base, async (c) => {
+          if ((await saldo(c, jugador)) < salaDe(f).entrada) return false;
+          return cobrarEntrada(c, partidaTorneo(torneo), jugador, salaDe(f));
+        });
+      } catch (e) {
+        if (e instanceof SaldoInsuficiente) return false;
+        throw e;
+      }
+    },
+    devolverTorneo: async (torneo, formato, jugador) => {
+      const f = formatoPorId(formato);
+      if (!f) throw new Error(`Formato desconocido: ${formato}`);
+      await comoMonedas(base, (c) => devolverEntrada(c, partidaTorneo(torneo), jugador, salaDe(f)));
+    },
+    async cerrarTorneo(t) {
+      const f = formatoPorId(t.formato);
+      if (!f) throw new Error(`Formato desconocido: ${t.formato}`);
+      if (t.campeon && t.subcampeon) {
+        const [campeon, subcampeon] = [t.campeon, t.subcampeon];
+        await comoMonedas(base, (c) => pagarTorneo(c, t.id, f, campeon, subcampeon));
+      }
+      await comoServidor(base, (c) => guardarTorneo(c, t));
+    },
   };
 }
