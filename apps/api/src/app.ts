@@ -76,6 +76,18 @@ import {
 } from "./social.js";
 import { eventosActivos, proximoEvento } from "./eventos.js";
 import { cobrados, cobrarLogro, logroPorId, medir, progreso } from "./logros.js";
+import { ReciboRechazado, type VerificadorRecibos } from "./recibos.js";
+import {
+  acreditar,
+  catalogoReal,
+  cobrarExtraPase,
+  CompraInvalida,
+  derechosVigentes,
+  EXTRA_DIARIO_PASE,
+  productoPorSku,
+  reembolsar,
+  type ReciboValido,
+} from "./tienda.js";
 
 export interface OpcionesApi {
   readonly base: Base;
@@ -91,6 +103,11 @@ export interface OpcionesApi {
   readonly clavesAnuncio?: ClavesAnuncio;
   /** A quién avisar de los errores 500 (por defecto, solo al log). */
   readonly alertar?: Alertar;
+  /**
+   * Tienda con dinero real: verificadores de recibos de Google Play y App
+   * Store. Sin esto (o sin ninguno de los dos) la tienda real está cerrada.
+   */
+  readonly recibos?: VerificadorRecibos | undefined;
 }
 
 const Uuid = z.uuid();
@@ -145,6 +162,12 @@ const esquemas = {
     marco: z.string().max(40).optional(),
   }),
   objeto: z.string().regex(/^[a-z0-9_]{2,40}$/),
+  compraGoogle: z.strictObject({
+    sku: z.string().regex(/^tacazo_[a-z0-9_]{2,40}$/),
+    token: z.string().min(10).max(4096),
+  }),
+  compraApple: z.strictObject({ jws: z.string().min(10).max(12_000) }),
+  avisoApple: z.object({ signedPayload: z.string().min(10).max(60_000) }),
 };
 
 /** Vida del token para el servidor de partidas. */
@@ -182,6 +205,8 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
   app.setErrorHandler((e: unknown, req, res) => {
     if (e instanceof ErrorApi) return res.code(e.estado).send({ error: e.codigo, mensaje: e.message });
     if (e instanceof AceptacionInvalida) return res.code(400).send({ error: "legal", mensaje: e.message });
+    if (e instanceof ReciboRechazado) return res.code(402).send({ error: "recibo", mensaje: e.message });
+    if (e instanceof CompraInvalida) return res.code(409).send({ error: "compra", mensaje: e.message });
     if (e instanceof SaldoInsuficiente) return res.code(409).send({ error: "saldo", mensaje: e.message });
     if (e instanceof z.ZodError) return res.code(400).send({ error: "datos", mensaje: "Datos inválidos" });
     const err = e as { statusCode?: number; message?: string };
@@ -536,7 +561,9 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
       const t = ahora();
       const cobrado = await cobrarDiario(c, j, t);
       if (!cobrado) throw new ErrorApi(409, "diario", "Ya cobraste el premio de hoy");
-      return { monto: premioDiario(t), saldo: await saldo(c, j) };
+      const pase = (await derechosVigentes(c, j, t)).some((d) => d.startsWith("pase:"));
+      const extra = pase && (await cobrarExtraPase(c, j, t)) ? EXTRA_DIARIO_PASE : 0;
+      return { monto: premioDiario(t) + extra, extra, saldo: await saldo(c, j) };
     });
   });
 
@@ -551,6 +578,29 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
     if (!premio) throw new ErrorApi(403, "firma", "Firma inválida");
     const resultado = await comoMonedas(o.base, (c) => acreditarAnuncio(c, premio, ahora()));
     return res.code(200).send({ resultado });
+  });
+
+  /**
+   * Con «Sin anuncios» comprado, el premio por anuncio se cobra sin ver el
+   * anuncio (mismas reglas: solo sin saldo para la sala más barata y con el
+   * mismo límite diario).
+   */
+  app.post("/monedas/sin-anuncio", async (req) => {
+    const j = await quien(req);
+    return comoMonedas(o.base, async (c) => {
+      const t = ahora();
+      if (!(await derechosVigentes(c, j, t)).includes("sin-anuncios"))
+        throw new ErrorApi(403, "derecho", "Esto es para quien compró «Sin anuncios»");
+      const n = await anunciosDeHoy(c, j, t);
+      const resultado = await acreditarAnuncio(c, { jugador: j, transaccion: `sin:${j}:${t}:${n}` }, t);
+      if (resultado !== "acreditado")
+        throw new ErrorApi(
+          409,
+          resultado,
+          resultado === "limite" ? "Ya cobraste los de hoy" : "Ya tienes saldo para jugar",
+        );
+      return { monto: PREMIO_ANUNCIO, saldo: await saldo(c, j) };
+    });
   });
 
   app.get("/tienda", async (req) => {
@@ -593,5 +643,100 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
     });
   });
 
+  // ---------- Tienda con dinero real (cerrada hasta configurar las tiendas) ----------
+
+  const recibos = o.recibos ?? {};
+  const abierta = Boolean(recibos.google || recibos.apple);
+
+  /** Solo mayores de edad compran con dinero real (último rango declarado). */
+  async function mayorDeEdad(j: string): Promise<boolean> {
+    return comoJugador(o.base, j, async (c) => {
+      const { rows } = await c.query<{ edad: string }>(
+        "SELECT edad FROM consentimientos WHERE jugador = $1 ORDER BY aceptado DESC, id DESC LIMIT 1",
+        [j],
+      );
+      return rows[0]?.edad === "18+";
+    });
+  }
+
+  async function comprar(req: FastifyRequest, validar: () => Promise<ReciboValido>) {
+    const j = await quien(req);
+    if (!(await mayorDeEdad(j)))
+      throw new ErrorApi(403, "edad", "Las compras con dinero real son solo para mayores de edad");
+    const recibo = await validar();
+    // Pago pendiente (efectivo, PSE...): la app vuelve a mandar el recibo cuando se confirme.
+    if (recibo.estado === "pendiente") return { resultado: "pendiente" as const, producto: recibo.sku };
+    return comoMonedas(o.base, async (c) => {
+      const resultado = await acreditar(c, j, recibo, ahora());
+      return {
+        resultado,
+        producto: recibo.sku,
+        saldo: await saldo(c, j),
+        derechos: await derechosVigentes(c, j, ahora()),
+      };
+    });
+  }
+
+  app.get("/tienda-real", async () => ({
+    abierta,
+    tiendas: { google: Boolean(recibos.google), apple: Boolean(recibos.apple) },
+    productos: abierta ? catalogoReal() : [],
+  }));
+
+  app.get("/yo/derechos", async (req) => {
+    const j = await quien(req);
+    return { derechos: await comoMonedas(o.base, (c) => derechosVigentes(c, j, ahora())) };
+  });
+
+  app.get("/yo/compras", async (req) => {
+    const j = await quien(req);
+    return comoJugador(o.base, j, async (c) => {
+      const { rows } = await c.query(
+        `SELECT producto, tienda, precio_cop AS "precioCop", estado, creada, reembolsada
+         FROM compras WHERE jugador = $1 ORDER BY creada DESC LIMIT 50`,
+        [j],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/tienda-real/google", async (req) => {
+    const google = recibos.google;
+    if (!google) throw new ErrorApi(404, "cerrada", "La tienda de Google Play no está abierta");
+    const d = esquemas.compraGoogle.parse(req.body);
+    const p = productoPorSkuSeguro(d.sku);
+    return comprar(req, () => google(d.sku, d.token, p.tipo === "monedas"));
+  });
+
+  app.post("/tienda-real/apple", async (req) => {
+    const apple = recibos.apple;
+    if (!apple) throw new ErrorApi(404, "cerrada", "La App Store no está abierta");
+    const { jws } = esquemas.compraApple.parse(req.body);
+    return comprar(req, () => apple(jws));
+  });
+
+  /** Reembolsos de Google Play (Pub/Sub push). 204 siempre que el aviso sea auténtico. */
+  app.post("/tienda-real/google/avisos", { bodyLimit: 64 * 1024 }, async (req, res) => {
+    if (!recibos.avisoGoogle) throw new ErrorApi(404, "cerrada", "Avisos de Google sin configurar");
+    const tx = await recibos.avisoGoogle(req.headers.authorization, req.body);
+    if (tx) await comoMonedas(o.base, (c) => reembolsar(c, "google", tx));
+    return res.code(204).send();
+  });
+
+  /** Reembolsos de la App Store (App Store Server Notifications v2). */
+  app.post("/tienda-real/apple/avisos", { bodyLimit: 64 * 1024 }, async (req, res) => {
+    if (!recibos.avisoApple) throw new ErrorApi(404, "cerrada", "Avisos de Apple sin configurar");
+    const { signedPayload } = esquemas.avisoApple.parse(req.body);
+    const tx = await recibos.avisoApple(signedPayload);
+    if (tx) await comoMonedas(o.base, (c) => reembolsar(c, "apple", tx));
+    return res.code(204).send();
+  });
+
   return app;
+}
+
+function productoPorSkuSeguro(s: string) {
+  const p = productoPorSku(s);
+  if (!p) throw new CompraInvalida("Ese producto no existe");
+  return p;
 }

@@ -15,9 +15,19 @@ import { leerConsentimiento, soloNoPersonalizados, type Consentimiento } from ".
 
 const meta = (n: string) => document.querySelector<HTMLMetaElement>(`meta[name="${n}"]`)?.content ?? "";
 
+/** Lo que devuelve la tienda del teléfono tras pagar; el servidor lo valida. */
+export type ReciboNativo =
+  { readonly tienda: "google"; readonly token: string } | { readonly tienda: "apple"; readonly jws: string };
+
 export interface TacazoNativo {
   /** Muestra un anuncio con premio para ese jugador; true si se vio completo. */
   anuncioConPremio(jugador: string): Promise<boolean>;
+  /**
+   * Abre el pago de Google Play o de la App Store para ese sku. Devuelve el
+   * recibo, o null si la persona canceló. Solo existe cuando el plugin de
+   * pagos está instalado (después de crear las cuentas de las tiendas).
+   */
+  comprar?(sku: string): Promise<ReciboNativo | null>;
 }
 
 /** Un id de bloque de AdMob válido, o null. */

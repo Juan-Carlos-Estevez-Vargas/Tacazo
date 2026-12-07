@@ -1,6 +1,7 @@
 import type { TableSpec } from "@tacazo/core";
 import { Application, Container, Graphics, Text, type FederatedPointerEvent } from "pixi.js";
 import { msg } from "./i18n/index.js";
+import { aspectoEquipado, type Aspecto, type Equipado } from "./cosmeticos.js";
 import { BOLAS_POOL, COLORES, FUENTES } from "./marca.js";
 import type { Guia } from "./guia.js";
 
@@ -57,6 +58,7 @@ export class VistaMesa {
   private k = 400;
 
   private opciones: OpcionesMesa = { estilo: "pool" };
+  private aspecto: Aspecto = aspectoEquipado({});
 
   constructor(private mesa: TableSpec) {}
 
@@ -66,6 +68,16 @@ export class VistaMesa {
     this.mesa = mesa;
     this.opciones = opciones;
     this.ajustar();
+  }
+
+  /** Paño, taco y marco que el jugador tiene equipados. */
+  vestir(e: Equipado): void {
+    this.aspecto = aspectoEquipado(e);
+    if (this.app.renderer) this.ajustar();
+  }
+
+  get colorPano(): string {
+    return this.aspecto.pano;
   }
 
   get estilo(): EstiloBolas {
@@ -134,10 +146,10 @@ export class VistaMesa {
     // Madera: noche con un filo de latón.
     fondo
       .roundRect(-MARCO * k, -MARCO * k, (W + 2 * MARCO) * k, (H + 2 * MARCO) * k, 0.05 * k)
-      .fill("#2a1a10")
-      .stroke({ width: 0.006 * k, color: COLORES.laton, alignment: 1 });
+      .fill(this.aspecto.marco.madera)
+      .stroke({ width: 0.006 * k, color: this.aspecto.marco.filo, alignment: 1 });
     fondo.rect(-0.035 * k, -0.035 * k, (W + 0.07) * k, (H + 0.07) * k).fill("#0a4434");
-    fondo.rect(0, 0, W * k, H * k).fill(COLORES.pano);
+    fondo.rect(0, 0, W * k, H * k).fill(this.aspecto.pano);
     // Diamantes de la banda.
     for (let i = 1; i < 8; i++) {
       if (i === 4) continue;
@@ -285,11 +297,11 @@ export class VistaMesa {
     this.taco
       .moveTo(ax, ay)
       .lineTo(bx, by)
-      .stroke({ width: 0.016 * k, color: "#c9a26a", cap: "round" });
+      .stroke({ width: 0.016 * k, color: this.aspecto.taco.fuste, cap: "round" });
     this.taco
       .moveTo(ax - dx * largo * 0.62, ay - dy * largo * 0.62)
       .lineTo(bx, by)
-      .stroke({ width: 0.022 * k, color: "#3a2416", cap: "round" });
+      .stroke({ width: 0.022 * k, color: this.aspecto.taco.mango, cap: "round" });
     this.taco
       .moveTo(ax, ay)
       .lineTo(ax - dx * 0.012 * k, ay - dy * 0.012 * k)

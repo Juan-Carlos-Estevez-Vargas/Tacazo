@@ -76,6 +76,7 @@ export class Vista3D {
   private readonly taco: THREE.Mesh;
   private mesa: TableSpec | null = null;
   private estilo: EstiloBolas = "pool";
+  private pano: string = COLORES.pano;
   private arrastre: { x: number; id: number } | null = null;
   private pendiente = 0;
   readonly lienzo: HTMLCanvasElement;
@@ -145,8 +146,9 @@ export class Vista3D {
   }
 
   /** Arma la mesa: paño, gomas, marco y troneras. */
-  cambiarMesa(mesa: TableSpec, estilo: EstiloBolas): void {
-    if (mesa === this.mesa && estilo === this.estilo) return;
+  cambiarMesa(mesa: TableSpec, estilo: EstiloBolas, colorPano: string = COLORES.pano): void {
+    if (mesa === this.mesa && estilo === this.estilo && colorPano === this.pano) return;
+    this.pano = colorPano;
     this.mesa = mesa;
     this.estilo = estilo;
     for (const b of this.bolas.values()) {
@@ -161,7 +163,7 @@ export class Vista3D {
     const { width: W, height: H } = mesa;
     const pano = new THREE.Mesh(
       new THREE.BoxGeometry(W + 0.06, 0.02, H + 0.06),
-      new THREE.MeshStandardMaterial({ color: COLORES.pano, roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: this.pano, roughness: 0.95 }),
     );
     pano.position.set(W / 2, -0.01, -H / 2);
     this.mesaGrupo.add(pano);

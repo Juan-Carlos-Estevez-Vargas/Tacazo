@@ -713,6 +713,7 @@
         <button id="clasificatoria" type="button" data-t="html.clasificatoria">Clasificatoria</button>
         <button id="torneo" type="button" data-t="html.torneo">Torneo</button>
         <button id="social" type="button" data-t="html.social">Social</button>
+        <button id="tienda" type="button" data-t="html.tienda">Tienda</button>
         <button id="vista-3d" type="button" aria-pressed="false" data-t="html.vista3d">Vista 3D</button>
         <button id="sonido" type="button" aria-pressed="false">Sonido: sí</button>
         <label class="volumen"
@@ -768,7 +769,7 @@
         <button id="diario" type="button"></button>
         <button id="anuncio-premio" type="button" hidden></button>
         <p class="nota" data-t="html.nota">
-          El ganador se lleva el premio. Las monedas no se compran: se ganan jugando.
+          El ganador se lleva el premio. Las monedas se ganan jugando y nunca dan ventaja en la mesa.
         </p>
         <div class="acciones">
           <button value="cancelar" formnovalidate data-t="html.cancelar">Cancelar</button>
@@ -871,6 +872,15 @@
           <button type="button" role="tab" data-pestana="logros" data-t="html.pestanaLogros">Logros</button>
         </div>
         <div id="social-cuerpo" class="historial" role="tabpanel"></div>
+        <div class="acciones">
+          <button value="cerrar" data-t="html.cerrar">Cerrar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="dialogo-tienda" aria-labelledby="tienda-titulo">
+      <form method="dialog">
+        <h2 id="tienda-titulo" data-t="html.tiendaTitulo">Tienda</h2>
+        <div id="tienda-cuerpo" class="historial"></div>
         <div class="acciones">
           <button value="cerrar" data-t="html.cerrar">Cerrar</button>
         </div>

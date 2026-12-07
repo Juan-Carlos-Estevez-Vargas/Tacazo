@@ -22,6 +22,13 @@
 | `TACAZO_ALERTAS_WEBHOOK` | API, servidor de partidas y secreto de GitHub | no | Webhook de Discord o Slack para los avisos de errores y caídas; sin él, los errores solo quedan en el log |
 | `TACAZO_URL_API` y `TACAZO_URL_PARTIDAS` | Variables del repo en GitHub | sí | URLs públicas que vigila [vigilancia.yml](../.github/workflows/vigilancia.yml) |
 | `PUERTO` | API (3000) y servidor de partidas (2567) | sí | Puerto HTTP |
+| `TACAZO_TIENDA_REAL` | API | sí | `1` abre la tienda con dinero real (si además hay una tienda configurada) |
+| `PLAY_PAQUETE` | API | sí | Nombre del paquete Android |
+| `PLAY_CUENTA_SERVICIO` | API | no | JSON de la cuenta de servicio con acceso a la Play Console, en base64 |
+| `PLAY_AVISOS_AUDIENCIA` y `PLAY_AVISOS_CORREO` | API | sí | Audiencia (URL `https://<api>/tienda-real/google/avisos`) y correo de la cuenta de servicio de la suscripción push de Pub/Sub |
+| `APPLE_BUNDLE` | API | sí | Bundle id de la app de iOS |
+| `APPLE_RAIZ_SHA256` | API | sí | Huella SHA-256 de Apple Root CA - G3 (de apple.com/certificateauthority) |
+| `APPLE_ACEPTAR_SANDBOX` | API | sí | `1` acepta compras de prueba (solo mientras se prueba en TestFlight) |
 | AdSense | Cliente (`meta tacazo-adsense` = `ca-pub-…` y `meta tacazo-adsense-slot` = id del bloque) | sí | Tarjeta de anuncio en menús; sin ellas no hay anuncios |
 | Verificación de AdMob | Consola de AdMob, en el bloque con premio | sí | URL `https://<api>/anuncios/admob` para la verificación del lado del servidor |
 
