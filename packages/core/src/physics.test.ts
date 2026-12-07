@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   POOL_9FT,
+  SALTO_DESDE,
+  atRest,
   cloneWorld,
   createRng,
   createWorld,
@@ -206,5 +208,80 @@ describe("propiedades", () => {
     simulateShot(copy, s);
     expect(worldHash(copy)).toBe(worldHash(w));
     expect(copy.events).toEqual(w.events);
+  });
+});
+
+describe("salto y massé", () => {
+  const fila = () =>
+    createWorld(POOL_9FT, [
+      { id: 0, x: 0.5, y: 0.635 },
+      { id: 1, x: 0.7, y: 0.635 },
+      { id: 2, x: 1.1, y: 0.635 },
+    ]);
+  const primerChoque = (w: ReturnType<typeof fila>, s: Shot) => {
+    let alto = 0;
+    const r = simulateShot(w, s, (x) => (alto = Math.max(alto, x.balls[0]!.z)));
+    const e = r.events.find((x) => x.kind === "ball");
+    return { alto, primero: e && e.kind === "ball" ? [e.a, e.b] : null };
+  };
+
+  it("con el taco plano la blanca no despega", () => {
+    const { alto, primero } = primerChoque(fila(), {
+      angle: 0,
+      power: 0.9,
+      side: 0,
+      top: 0,
+      elevation: SALTO_DESDE,
+    });
+    expect(alto).toBe(0);
+    expect(primero).toEqual([0, 1]);
+  });
+
+  it("un golpe fuerte y empinado salta por encima de la bola que estorba", () => {
+    const { alto, primero } = primerChoque(fila(), { angle: 0, power: 0.9, side: 0, top: 0, elevation: 60 });
+    expect(alto).toBeGreaterThan(2 * POOL_9FT.ballRadius);
+    expect(primero).toEqual([0, 2]);
+  });
+
+  it("al caer rebota, se asienta y la bola termina quieta en el paño", () => {
+    const w = fila();
+    simulateShot(w, { angle: 0, power: 0.7, side: 0, top: 0, elevation: 50 });
+    expect(atRest(w)).toBe(true);
+    for (const b of w.balls) expect([b.z, b.vz]).toEqual([0, 0]);
+  });
+
+  it("en el aire no cae en la tronera", () => {
+    const R = POOL_9FT.ballRadius;
+    const t = POOL_9FT.pockets[0]!.center;
+    const w = createWorld(POOL_9FT, [{ id: 0, x: t.x + 0.3, y: t.y + 0.3 }]);
+    const b = w.balls[0]!;
+    b.x = t.x;
+    b.y = t.y;
+    b.z = 3 * R;
+    b.vz = 0.5;
+    stepWorld(w);
+    expect(b.onTable).toBe(true);
+  });
+
+  it("massé: inclinado y con efecto, la blanca curva hacia el lado del efecto", () => {
+    // Desvío lateral tras 0,6 s, antes de llegar a una banda.
+    const desvio = (side: number, elevation: number) => {
+      const w = createWorld(POOL_9FT, [{ id: 0, x: 0.3, y: mid }]);
+      strike(w, shot({ power: 0.3, side, elevation }));
+      for (let i = 0; i < 300; i++) stepWorld(w);
+      return w.balls[0]!.y - mid;
+    };
+    expect(Math.abs(desvio(0.8, 60))).toBeGreaterThan(0.02);
+    expect(Math.sign(desvio(0.8, 60))).toBe(-Math.sign(desvio(-0.8, 60)));
+    expect(Math.abs(desvio(0.8, 60))).toBeGreaterThan(2 * Math.abs(desvio(0.8, 0)));
+  });
+
+  it("el salto es determinista", () => {
+    const tiro: Shot = { angle: 0.1, power: 0.85, side: 0.2, top: -0.1, elevation: 55 };
+    const a = fila();
+    const b = fila();
+    simulateShot(a, tiro);
+    simulateShot(b, tiro);
+    expect(worldHash(a)).toBe(worldHash(b));
   });
 });

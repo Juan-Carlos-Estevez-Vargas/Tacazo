@@ -16,11 +16,12 @@ export class Grabacion {
   }
 
   grabar(w: World): void {
-    const f = new Float64Array(w.balls.length * 2);
+    const f = new Float64Array(w.balls.length * 3);
     const m = new Uint8Array(w.balls.length);
     w.balls.forEach((b, i) => {
-      f[i * 2] = b.x;
-      f[i * 2 + 1] = b.y;
+      f[i * 3] = b.x;
+      f[i * 3 + 1] = b.y;
+      f[i * 3 + 2] = b.z;
       m[i] = b.onTable ? 1 : 0;
     });
     this.cuadros.push(f);
@@ -33,7 +34,7 @@ export class Grabacion {
   }
 
   /** Posiciones en el instante t (segundos desde el golpe). */
-  en(t: number): { id: number; x: number; y: number; onTable: boolean }[] {
+  en(t: number): { id: number; x: number; y: number; z: number; onTable: boolean }[] {
     const paso = Math.max(0, Math.min(this.cuadros.length - 1, t / STEP));
     const i = Math.floor(paso);
     const j = Math.min(i + 1, this.cuadros.length - 1);
@@ -43,8 +44,9 @@ export class Grabacion {
     const m = this.enMesa[j]!;
     return this.ids.map((id, n) => ({
       id,
-      x: a[n * 2]! + (b[n * 2]! - a[n * 2]!) * u,
-      y: a[n * 2 + 1]! + (b[n * 2 + 1]! - a[n * 2 + 1]!) * u,
+      x: a[n * 3]! + (b[n * 3]! - a[n * 3]!) * u,
+      y: a[n * 3 + 1]! + (b[n * 3 + 1]! - a[n * 3 + 1]!) * u,
+      z: a[n * 3 + 2]! + (b[n * 3 + 2]! - a[n * 3 + 2]!) * u,
       onTable: m[n] === 1,
     }));
   }

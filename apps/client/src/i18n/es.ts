@@ -4,6 +4,7 @@
  */
 export const es = {
   html: {
+    vista3d: "Vista 3D",
     chat: "Chat",
     chatEscribe: "Escribe…",
     chatEnviar: "Enviar",
@@ -125,6 +126,7 @@ export const es = {
     serie: (n: number) => `Serie de ${n}`,
   },
   juego: {
+    sin3d: "Tu dispositivo no puede mostrar la vista 3D.",
     saque: "Tu saque. Puedes mover la blanca detrás de la línea.",
     tuTurno: "Tu turno.",
     turnoDe: (nombre: string) => `Turno de ${nombre}…`,

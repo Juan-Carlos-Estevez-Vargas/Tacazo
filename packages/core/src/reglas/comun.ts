@@ -75,7 +75,7 @@ export function ponerBola(w: World, id: number, x: number, y: number): void {
   if (!b) throw new Error(`No existe la bola ${id}`);
   b.x = x;
   b.y = y;
-  b.vx = b.vy = b.wx = b.wy = b.wz = 0;
+  b.vx = b.vy = b.wx = b.wy = b.wz = b.z = b.vz = 0;
   b.onTable = true;
 }
 

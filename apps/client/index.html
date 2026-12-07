@@ -480,6 +480,18 @@
         position: absolute;
         inset: 0;
       }
+      #mesa canvas.vista-3d {
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #mesa canvas[hidden] {
+        display: none;
+      }
+      #vista-3d[aria-pressed="true"] {
+        background: var(--laton);
+        color: var(--noche);
+      }
       footer {
         display: flex;
         align-items: center;
@@ -701,6 +713,7 @@
         <button id="clasificatoria" type="button" data-t="html.clasificatoria">Clasificatoria</button>
         <button id="torneo" type="button" data-t="html.torneo">Torneo</button>
         <button id="social" type="button" data-t="html.social">Social</button>
+        <button id="vista-3d" type="button" aria-pressed="false" data-t="html.vista3d">Vista 3D</button>
         <button id="sonido" type="button" aria-pressed="false">Sonido: sí</button>
         <label class="volumen"
           ><span data-t="html.efectos">Efectos</span>
