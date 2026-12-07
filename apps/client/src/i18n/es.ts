@@ -4,6 +4,7 @@
  */
 export const es = {
   html: {
+    ayuda: "Ayuda",
     tienda: "Tienda",
     tiendaTitulo: "Tienda",
     vista3d: "Vista 3D",

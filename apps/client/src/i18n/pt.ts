@@ -2,6 +2,7 @@ import type { Mensajes } from "./es.js";
 
 export const pt: Mensajes = {
   html: {
+    ayuda: "Ajuda",
     tienda: "Loja",
     tiendaTitulo: "Loja",
     vista3d: "Visão 3D",
