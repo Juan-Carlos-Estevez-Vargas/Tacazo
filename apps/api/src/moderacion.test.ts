@@ -9,6 +9,7 @@ import {
   resolverApelacion,
   restricciones,
   sancionar,
+  pendientes,
   trabajoNocturno,
   abrirRevision,
 } from "./moderacion.js";
@@ -126,7 +127,11 @@ describe("sanciones", () => {
   it("un caso descartado no sanciona ni se resuelve dos veces", async () => {
     const j = await nuevoJugador("Limpio");
     const r = await comoModeracion(base, (c) => abrirRevision(c, j, "senales", [], 2, []));
+    expect((await comoModeracion(base, pendientes)).revisiones).toContainEqual(
+      expect.objectContaining({ id: r, nombre: "Limpio", origen: "senales", puntaje: 2 }),
+    );
     await comoModeracion(base, (c) => descartar(c, r, "mod", "Era buena racha"));
+    expect((await comoModeracion(base, pendientes)).revisiones.map((x) => x.id)).not.toContain(r);
     await expect(comoModeracion(base, (c) => sancionar(c, r, "mod", "x"))).rejects.toThrow(/ya se resolvió/);
     expect(await comoServidor(base, (c) => restricciones(c, j))).toMatchObject({
       juega: true,
@@ -156,7 +161,11 @@ describe("sanciones", () => {
       comoJugador(base, j, (c) => c.query("UPDATE sanciones SET levantada = true WHERE id = $1", [id])),
     ).rejects.toThrow(/permission denied/);
 
+    // La cola de moderación muestra la apelación hasta que se responde.
+    const cola = await comoModeracion(base, pendientes);
+    expect(cola.apelaciones.map((a) => a.sancion)).toContain(id);
     await comoModeracion(base, (c) => resolverApelacion(c, id, true));
+    expect((await comoModeracion(base, pendientes)).apelaciones.map((a) => a.sancion)).not.toContain(id);
     expect(await comoServidor(base, (c) => restricciones(c, j))).toMatchObject({
       juega: true,
       clasifica: true,

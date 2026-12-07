@@ -6,6 +6,13 @@ export class Sonido {
   private ctx: AudioContext | null = null;
   private ruido: AudioBuffer | null = null;
   activo = true;
+  /** Volumen de los efectos, de 0 a 1. */
+  volumen = 0.8;
+
+  /** El contexto de audio, si ya despertó (la música lo comparte). */
+  get audio(): AudioContext | null {
+    return this.ctx;
+  }
 
   /** El navegador solo deja sonar después de un toque del usuario. */
   despertar(): void {
@@ -23,6 +30,7 @@ export class Sonido {
 
   private golpe(frecuencia: number, volumen: number, duracion: number, tipo: OscillatorType = "sine"): void {
     const ctx = this.ctx;
+    volumen *= this.volumen;
     if (!ctx || !this.activo || volumen <= 0.001) return;
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -39,6 +47,7 @@ export class Sonido {
 
   private soplo(volumen: number, duracion: number, filtro: number): void {
     const ctx = this.ctx;
+    volumen *= this.volumen;
     if (!ctx || !this.ruido || !this.activo || volumen <= 0.001) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();

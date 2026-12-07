@@ -1,0 +1,44 @@
+# Trabajo nocturno anti-trampas: calcula las señales de las partidas del día y
+# abre revisiones para moderación (docs/MODERACION.md). Corre a las 3:00 de
+# Colombia. Sin el secreto DATABASE_URL no hace nada.
+name: Señales nocturnas
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: senales
+  cancel-in-progress: false
+
+jobs:
+  senales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: ¿Hay base configurada?
+        id: hay
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: echo "si=$([ -n "$DATABASE_URL" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - if: steps.hay.outputs.si == '1'
+        name: Calcular señales
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TACAZO_UMBRALES: ${{ vars.TACAZO_UMBRALES }}
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter @tacazo/api...
+          pnpm --filter @tacazo/api senales

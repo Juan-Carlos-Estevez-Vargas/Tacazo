@@ -57,6 +57,23 @@ Cada sanción sube un escalón respecto a las vigentes del último año:
 El servidor de partidas consulta `restricciones()` antes de poner a alguien
 en la cola.
 
+## Cómo se modera
+
+Los jugadores reportan desde **Partidas** en el juego (sus últimas 20
+clasificatorias) y apelan desde la misma pantalla. Moderación trabaja con la
+herramienta de línea de comandos, con su propia `DATABASE_URL`:
+
+```bash
+pnpm --filter @tacazo/api moderar pendientes
+pnpm --filter @tacazo/api moderar sancionar <revisión> <tu-nombre> "Puntería imposible en 40 tiros"
+pnpm --filter @tacazo/api moderar descartar <revisión> <tu-nombre> "Racha buena, tiempos humanos"
+pnpm --filter @tacazo/api moderar apelacion <sanción> aceptar
+```
+
+`pendientes` lista los casos abiertos y las apelaciones sin responder, los más
+viejos primero. Antes de sancionar se miran las repeticiones de las partidas
+del caso. La meta es responder todo en 48 horas.
+
 ## Apelación
 
 El jugador sancionado puede apelar una vez, dentro de 14 días, con al menos

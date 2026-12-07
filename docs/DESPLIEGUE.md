@@ -39,6 +39,47 @@ repo ni en variables que lleguen al navegador.
 6. Revisar cada semana `pnpm --filter @tacazo/api monedas 7` (fuentes y
    sumideros de monedas, ver [ECONOMIA.md](ECONOMIA.md)).
 
+## Despliegue recomendado
+
+| Pieza | Dónde | Archivo |
+| --- | --- | --- |
+| Cliente (estático) | Cloudflare Pages, proyecto `tacazo` | `apps/client/public/_headers` (CSP y cabeceras de seguridad) |
+| API | Fly.io, app `tacazo-api`, región `bog` | [Dockerfile](../Dockerfile) y `fly.api.toml` |
+| Servidor de partidas | Fly.io, app `tacazo-partidas`, una máquina siempre encendida | [Dockerfile](../Dockerfile) y `fly.partidas.toml` |
+| Señales nocturnas | GitHub Actions, 3:00 de Colombia | [senales.yml](../.github/workflows/senales.yml) |
+
+El mismo `Dockerfile` sirve para los dos servicios con `--build-arg
+SERVICIO=api` o `SERVICIO=game-server`. Las imágenes no llevan secretos.
+
+### Publicar una versión
+
+Al subir un tag `vX.Y.Z`, [despliegue.yml](../.github/workflows/despliegue.yml)
+hace, en orden:
+
+1. **Migraciones** con el secreto `DATABASE_URL`.
+2. **Servidores**: `flyctl deploy` de la API y del servidor de partidas con
+   el secreto `FLY_API_TOKEN`.
+3. **Web**: compila el cliente con las variables públicas del repo y lo sube
+   a Pages con el secreto `CLOUDFLARE_API_TOKEN` y la variable
+   `CLOUDFLARE_ACCOUNT_ID`.
+
+Cada paso se salta solo si le falta su credencial, así que el flujo no falla
+antes de tener las cuentas. [android.yml](../.github/workflows/android.yml)
+compila y firma la app de Android en el mismo tag (ver [APPS.md](APPS.md)).
+
+### Variables públicas del cliente
+
+Se ponen en GitHub (Settings → Secrets and variables → Actions → Variables) y
+`apps/client/vite.config.js` las escribe en las metas del HTML al compilar:
+
+| Variable del repo | Meta |
+| --- | --- |
+| `TACAZO_URL_API` | `tacazo-api` |
+| `TACAZO_URL_PARTIDAS` | `tacazo-servidor` |
+| `TACAZO_TURNSTILE_SITIO` | `tacazo-turnstile` |
+| `TACAZO_ADSENSE_CLIENTE` y `TACAZO_ADSENSE_BLOQUE` | `tacazo-adsense` y `tacazo-adsense-slot` |
+| `TACAZO_ADMOB_PREMIO_ANDROID` y `TACAZO_ADMOB_PREMIO_IOS` | `tacazo-admob-premio-android` y `-ios` |
+
 ## Capacidad y prueba de carga
 
 El servidor de partidas usa un solo núcleo (Node). Medido el 13-11-2026 con

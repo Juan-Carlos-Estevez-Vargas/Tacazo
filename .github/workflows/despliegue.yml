@@ -1,0 +1,102 @@
+# Despliegue al publicar una versión (git tag vX.Y.Z) o a mano desde Actions.
+#
+# - web: compila el cliente con las URLs públicas (variables del repo) y lo sube
+#   a Cloudflare Pages. Necesita el secreto CLOUDFLARE_API_TOKEN y la variable
+#   CLOUDFLARE_ACCOUNT_ID.
+# - servidores: despliega la API y el servidor de partidas en Fly.io con
+#   fly.api.toml y fly.partidas.toml. Necesita el secreto FLY_API_TOKEN.
+#
+# Cada parte se salta sola si le falta su credencial.
+name: Despliegue
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: ¿Hay credenciales de Cloudflare?
+        id: hay
+        run: echo "si=$([ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - if: steps.hay.outputs.si == '1'
+        name: Compilar y subir el cliente
+        env:
+          TACAZO_URL_API: ${{ vars.TACAZO_URL_API }}
+          TACAZO_URL_PARTIDAS: ${{ vars.TACAZO_URL_PARTIDAS }}
+          TACAZO_TURNSTILE_SITIO: ${{ vars.TACAZO_TURNSTILE_SITIO }}
+          TACAZO_ADSENSE_CLIENTE: ${{ vars.TACAZO_ADSENSE_CLIENTE }}
+          TACAZO_ADSENSE_BLOQUE: ${{ vars.TACAZO_ADSENSE_BLOQUE }}
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter @tacazo/client...
+          pnpm --filter @tacazo/client build
+          npx --yes wrangler@4.166.0 pages deploy apps/client/dist --project-name tacazo --branch main
+
+  servidores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Primero las tablas nuevas, luego el código que las usa.
+    needs: migraciones
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - name: ¿Hay credenciales de Fly.io?
+        id: hay
+        run: echo "si=$([ -n "$FLY_API_TOKEN" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        name: Desplegar la API y el servidor de partidas
+        run: |
+          curl -fsSL https://fly.io/install.sh | sh
+          export PATH="$HOME/.fly/bin:$PATH"
+          flyctl deploy --remote-only -c fly.api.toml
+          flyctl deploy --remote-only -c fly.partidas.toml
+
+  migraciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: ¿Hay base configurada?
+        id: hay
+        run: echo "si=$([ -n "$DATABASE_URL" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - if: steps.hay.outputs.si == '1'
+        name: Aplicar migraciones pendientes
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter @tacazo/api...
+          pnpm --filter @tacazo/api migrar

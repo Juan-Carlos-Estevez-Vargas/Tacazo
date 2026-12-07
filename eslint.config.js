@@ -2,7 +2,16 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "extras/**", "coverage/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "extras/**",
+      "coverage/**",
+      "apps/movil/android/**",
+      "apps/movil/ios/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
@@ -16,7 +25,7 @@ export default tseslint.config(
   },
   {
     // Scripts de la plantilla y archivos de configuración: corren en Node.
-    files: ["scripts/**/*.mjs", "*.config.{js,ts}"],
+    files: ["scripts/**/*.mjs", "*.config.{js,ts}", "apps/*/vite.config.js", "apps/*/metas.mjs"],
     languageOptions: {
       globals: {
         process: "readonly",

@@ -18,3 +18,15 @@ updates:
       dependencias:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # Los tipos de Node siguen la versión del runtime (Node 22), no la última.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: gradle
+    directory: /apps/movil/android
+    schedule:
+      interval: monthly

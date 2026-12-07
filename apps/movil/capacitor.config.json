@@ -1,0 +1,17 @@
+{
+  "appId": "app.tacazo.juego",
+  "appName": "Tacazo",
+  "webDir": "../client/dist",
+  "backgroundColor": "#0b1512",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#0b1512"
+    }
+  }
+}
