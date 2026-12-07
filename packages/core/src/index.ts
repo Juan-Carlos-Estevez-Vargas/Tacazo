@@ -11,6 +11,7 @@ export {
 } from "./reglas/comun.js";
 export * from "./modos.js";
 export * from "./bot.js";
+export * from "./chat.js";
 export * from "./dmath.js";
 export * from "./legal.js";
 export * from "./physics.js";

@@ -30,8 +30,23 @@ describe("protocolo", () => {
     ["blanca como texto", JSON.stringify({ t: "tirar", seq: 1, tiro, blanca: "aquí" })],
     ["tiro con prototipo", '{"t":"tirar","seq":1,"tiro":{"__proto__":{"x":1},"angle":0}}'],
     ["versión en texto", JSON.stringify({ t: "saludo", token: "a", cliente: "1", motor: 2 })],
+    ["frase inventada", JSON.stringify({ t: "chat", frase: "insulto" })],
+    ["chat con frase y texto", JSON.stringify({ t: "chat", frase: "hola", texto: "x" })],
+    ["chat larguísimo", JSON.stringify({ t: "chat", texto: "a".repeat(400) })],
+    ["chat numérico", JSON.stringify({ t: "chat", texto: 5 })],
     ["mensaje enorme", JSON.stringify({ t: "saludo", token: "a".repeat(MAX_MENSAJE), cliente: 1, motor: 1 })],
   ])("rechaza: %s", (_, texto) => {
     expect(leerMensajeCliente(texto).ok).toBe(false);
+  });
+
+  it("acepta chat con frase rápida o texto", () => {
+    expect(leerMensajeCliente(JSON.stringify({ t: "chat", frase: "buenTiro" }))).toEqual({
+      ok: true,
+      msg: { t: "chat", frase: "buenTiro" },
+    });
+    expect(leerMensajeCliente(JSON.stringify({ t: "chat", texto: "gg" }))).toEqual({
+      ok: true,
+      msg: { t: "chat", texto: "gg" },
+    });
   });
 });

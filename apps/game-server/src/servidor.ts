@@ -558,7 +558,7 @@ export class ServidorPartidas {
           // Completa solo al final: en juego se ve con retraso por /espectador.
           if (sala.estadoFase !== "terminada")
             return this.responder(req, res, 409, { error: "La partida sigue en juego", codigo: "en-juego" });
-          return this.responder(req, res, 200, sala.repeticion());
+          return this.responder(req, res, 200, sala.repeticion(false));
         }
       }
       this.responder(req, res, 404, { error: "No encontrado" });

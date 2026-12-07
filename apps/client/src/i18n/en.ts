@@ -2,6 +2,10 @@ import type { Mensajes } from "./es.js";
 
 export const en: Mensajes = {
   html: {
+    chat: "Chat",
+    chatEscribe: "Type…",
+    chatEnviar: "Send",
+    pestanaLogros: "Achievements",
     social: "Social",
     socialTitulo: "Social",
     pestanaAmigos: "Friends",
@@ -166,6 +170,45 @@ export const en: Mensajes = {
     puntos: "ended with fewer points",
     entradas: "had fewer points when the innings ran out",
   },
+  chat: {
+    frases: {
+      hola: "Hi!",
+      suerte: "Good luck!",
+      buenTiro: "Nice shot!",
+      uy: "Oops!",
+      gracias: "Thanks",
+      perdon: "Sorry",
+      pensando: "Let me think…",
+      buenaPartida: "Good game",
+    },
+    bloquear: (n) => `Block ${n}`,
+    desbloquear: (n) => `Unblock ${n}`,
+  },
+  eventos: {
+    nombres: {
+      "finde-doble": "Weekend: double daily bonus",
+      "hora-feliz": "Happy hour: 25% more for winning",
+    },
+    activo: (n) => `Event now: ${n}.`,
+    proximo: (n, cuando) => `Next event: ${n} (${cuando}).`,
+  },
+  logros: {
+    nombres: {
+      "primera-victoria": "First win",
+      "diez-victorias": "Ten wins",
+      "cincuenta-victorias": "Fifty wins",
+      "cien-partidas": "A hundred matches",
+      "todos-los-modos": "Play all six modes",
+      campeon: "Tournament champion",
+      "cinco-amigos": "Five friends",
+      "en-club": "Join a club",
+      compartir: "Share a replay",
+    },
+    premio: (n) => `${n} coins`,
+    cobrar: "Claim",
+    cobrado: "Claimed",
+    cobradoAhora: (n) => `+${n} coins.`,
+  },
   social: {
     titulo: "Social",
     necesitaJugador: "Friends and clubs need a player (free, no email).",
@@ -270,7 +313,13 @@ export const en: Mensajes = {
     detalle: "What happened (optional)",
     enviar: "Send",
     reportado: "Thanks. We'll review it.",
-    motivos: { trampa: "Cheating", nombre: "Offensive name", abandono: "Quitting", otro: "Other" },
+    motivos: {
+      trampa: "Cheating",
+      nombre: "Offensive name",
+      abandono: "Quitting",
+      chat: "Offensive chat",
+      otro: "Other",
+    },
     nivel: (n) => `Level ${n}`,
     hasta: (f) => `(until ${f})`,
     cerrada: "(player closed)",

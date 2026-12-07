@@ -7,6 +7,7 @@ import { crearApi } from "./app.js";
 import { firmarInvitado, leerInvitado, limpiarNombre, turnstile, verificadorNeon } from "./cuentas.js";
 import { comoServidor, type Base } from "./db.js";
 import { leerMigraciones, migrar } from "./migrar.js";
+import { premioDiario } from "./monedas.js";
 import { baseEnMemoria } from "./prueba-db.js";
 import { registrarPartida } from "./ranking.js";
 
@@ -297,6 +298,23 @@ describe("social por HTTP", () => {
     expect((await pedir("GET", `/repeticiones/${partida}`)).json()).toMatchObject({
       repeticion: { formato: 1 },
     });
+
+    // Logros: Iván ganó una partida (amistosa: no cuenta) y está en un club.
+    const logros = (await pedir("GET", "/yo/logros", a.token)).json() as { id: string; logrado: boolean }[];
+    expect(logros.find((l) => l.id === "en-club")).toMatchObject({ logrado: true });
+    expect(logros.find((l) => l.id === "primera-victoria")).toMatchObject({ logrado: false });
+    expect((await pedir("POST", "/yo/logros/primera-victoria/cobrar", a.token)).statusCode).toBe(409);
+    expect((await pedir("POST", "/yo/logros/nada/cobrar", a.token)).statusCode).toBe(404);
+    expect((await pedir("POST", "/yo/logros/en-club/cobrar", a.token)).json()).toMatchObject({ monto: 100 });
+    expect((await pedir("POST", "/yo/logros/en-club/cobrar", a.token)).statusCode).toBe(409);
+
+    const eventos = (await pedir("GET", "/eventos")).json() as { activos: unknown[]; proximo: unknown };
+    expect(Array.isArray(eventos.activos)).toBe(true);
+    expect(eventos.proximo).toBeTruthy();
+
+    // El chat ofensivo se reporta como cualquier otro motivo.
+    const rep = await pedir("POST", "/reportes", a.token, { partida, reportado: b.jugador, motivo: "chat" });
+    expect(rep.statusCode).toBe(201);
   });
 });
 
@@ -304,13 +322,18 @@ describe("monedas y tienda por HTTP", () => {
   it("da bienvenida, premio diario una vez y muestra las salas", async () => {
     const { token } = await invitado("Nico");
     const m = (await pedir("GET", "/monedas", token)).json();
-    expect(m).toMatchObject({ saldo: 500, diario: { monto: 100, disponible: true } });
+    // En fin de semana el premio diario es doble (evento).
+    const diario = premioDiario(Date.now());
+    expect(m).toMatchObject({ saldo: 500, diario: { monto: diario, disponible: true } });
     expect(m.salas.map((s: { id: string }) => s.id)).toEqual(["barrio", "club", "campeonato"]);
-    expect((await pedir("POST", "/monedas/diario", token)).json()).toEqual({ monto: 100, saldo: 600 });
+    expect((await pedir("POST", "/monedas/diario", token)).json()).toEqual({
+      monto: diario,
+      saldo: 500 + diario,
+    });
     const otra = await pedir("POST", "/monedas/diario", token);
     expect(otra.statusCode).toBe(409);
     expect((await pedir("GET", "/monedas", token)).json()).toMatchObject({
-      saldo: 600,
+      saldo: 500 + diario,
       diario: { disponible: false },
     });
     expect((await pedir("GET", "/monedas")).statusCode).toBe(401);
@@ -322,17 +345,21 @@ describe("monedas y tienda por HTTP", () => {
     expect(pobre.statusCode).toBe(409);
     expect(pobre.json()).toMatchObject({ error: "saldo" });
     await pedir("POST", "/monedas/diario", token);
+    const sobra = premioDiario(Date.now()) - 100;
     expect((await pedir("POST", "/tienda/taco_laton", token)).json()).toEqual({
       resultado: "nuevo",
-      saldo: 0,
+      saldo: sobra,
     });
-    expect((await pedir("POST", "/tienda/taco_laton", token)).json()).toEqual({ resultado: "ya", saldo: 0 });
+    expect((await pedir("POST", "/tienda/taco_laton", token)).json()).toEqual({
+      resultado: "ya",
+      saldo: sobra,
+    });
     expect((await pedir("POST", "/tienda/marco_bronce", token)).statusCode).toBe(409);
     expect((await pedir("POST", "/tienda/no_existe", token)).statusCode).toBe(409);
     expect((await pedir("POST", "/tienda/..%2Fx", token)).statusCode).toBe(400);
 
     const tienda = (await pedir("GET", "/tienda", token)).json();
-    expect(tienda).toMatchObject({ saldo: 0, partidas: 0, equipado: {} });
+    expect(tienda).toMatchObject({ saldo: sobra, partidas: 0, equipado: {} });
     expect(tienda.tiene).toEqual(expect.arrayContaining(["taco_roble", "taco_laton", "pano_verde"]));
 
     expect((await pedir("PATCH", "/yo/equipado", token, { taco: "taco_laton" })).json()).toEqual({

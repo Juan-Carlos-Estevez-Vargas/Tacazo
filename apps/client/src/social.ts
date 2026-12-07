@@ -94,6 +94,50 @@ export const tablaTemporada = async (id: string, modo: string) =>
 export const enVivo = async () =>
   json<{ salas: PartidaEnVivo[]; retrasoS: number }>(await fetch(`${urlServidor()}/en-vivo`));
 
+export interface LogroVista {
+  readonly id: string;
+  readonly meta: number;
+  readonly valor: number;
+  readonly premio: number;
+  readonly logrado: boolean;
+  readonly cobrado: boolean;
+}
+export const misLogros = async (i: Invitado) =>
+  json<LogroVista[]>(await fetch(`${urlApi()}/yo/logros`, conSesion(i)));
+export const cobrarLogro = async (i: Invitado, id: string) =>
+  json<{ monto: number; saldo: number }>(
+    await enviar(i, `/yo/logros/${encodeURIComponent(id)}/cobrar`, "POST"),
+  );
+
+interface EventoVista {
+  readonly id: string;
+  readonly desde: number;
+  readonly hasta: number;
+}
+export const eventos = async () =>
+  json<{ activos: EventoVista[]; proximo: EventoVista | null }>(await fetch(`${urlApi()}/eventos`));
+
+/** Texto del evento activo (o del próximo); vacío si la API no responde. */
+export async function textoEvento(): Promise<string> {
+  try {
+    const e = await eventos();
+    const t = msg().eventos;
+    const nombre = (id: string) => t.nombres[id] ?? id;
+    if (e.activos.length) return t.activo(e.activos.map((x) => nombre(x.id)).join(" + "));
+    if (e.proximo) {
+      const cuando = new Date(e.proximo.desde).toLocaleString(document.documentElement.lang || "es", {
+        weekday: "long",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+      return t.proximo(nombre(e.proximo.id), cuando);
+    }
+  } catch {
+    // Sin API: no se muestra nada.
+  }
+  return "";
+}
+
 export const compartirPartida = async (i: Invitado, id: string) =>
   sinCuerpo(await enviar(i, `/yo/partidas/${encodeURIComponent(id)}/compartir`, "POST"));
 export const repeticionCompartida = async (id: string) =>
@@ -132,7 +176,7 @@ export interface DependenciasSocial {
   mirar(sala: string): void;
 }
 
-type Pestana = "amigos" | "club" | "temporadas" | "vivo";
+type Pestana = "amigos" | "club" | "temporadas" | "vivo" | "logros";
 
 export function prepararSocial(d: DependenciasSocial): { actualizar(): void } {
   const dialogo = $<HTMLDialogElement>("dialogo-social");
@@ -161,7 +205,9 @@ export function prepararSocial(d: DependenciasSocial): { actualizar(): void } {
             ? await pintarClub()
             : actual === "temporadas"
               ? await pintarTemporadas()
-              : await pintarVivo();
+              : actual === "logros"
+                ? await pintarLogros()
+                : await pintarVivo();
       cuerpo.replaceChildren(...nodos);
     } catch (e) {
       cuerpo.replaceChildren(el("p", errorTexto(e), "nota"));
@@ -385,6 +431,37 @@ export function prepararSocial(d: DependenciasSocial): { actualizar(): void } {
       );
       out.push(f);
     }
+    return out;
+  }
+
+  async function pintarLogros(): Promise<HTMLElement[]> {
+    const i = invitadoGuardado();
+    if (!i) return sinJugador();
+    const t = msg().logros;
+    const lista = await misLogros(i);
+    const estado = el("p", "", "nota");
+    estado.setAttribute("role", "status");
+    const out: HTMLElement[] = [el("p", await textoEvento(), "nota")];
+    for (const l of lista) {
+      const f = el("div", undefined, "fila-historial");
+      const nombre = t.nombres[l.id] ?? l.id;
+      f.append(el("span", `${l.logrado ? "★" : "☆"} ${nombre}`));
+      f.append(el("span", `${numero(l.valor)}/${numero(l.meta)} · ${t.premio(numero(l.premio))}`, "nota"));
+      if (l.cobrado) f.append(el("span", t.cobrado, "nota"));
+      else if (l.logrado)
+        f.append(
+          boton(
+            t.cobrar,
+            accion(estado, async () => {
+              const r = await cobrarLogro(i, l.id);
+              estado.textContent = t.cobradoAhora(numero(r.monto));
+            }),
+            "principal",
+          ),
+        );
+      out.push(f);
+    }
+    out.push(estado);
     return out;
   }
 

@@ -207,6 +207,28 @@ describe("sala", () => {
     expect(fin.entradas.at(-1)).toMatchObject({ tipo: "abandono", jugador: 1 });
   });
 
+  it("reenvía el chat limpio, con límite, y lo guarda solo en la repetición privada", () => {
+    const { reloj, sala, a, b } = preparar();
+    sala.recibir(0, { t: "chat", frase: "suerte" }, a);
+    sala.recibir(1, { t: "chat", texto: "eres un idiota, mira www.x.com" }, b);
+    expect(a.recibidos.filter((m) => m.t === "chat")).toEqual([
+      { t: "chat", jugador: 0, frase: "suerte" },
+      { t: "chat", jugador: 1, texto: "eres un ******, mira *********" },
+    ]);
+    // Ráfaga de 3; la cuarta seguida se ignora.
+    sala.recibir(0, { t: "chat", texto: "uno" }, a);
+    sala.recibir(0, { t: "chat", texto: "dos" }, a);
+    sala.recibir(0, { t: "chat", texto: "tres" }, a);
+    expect(b.recibidos.filter((m) => m.t === "chat")).toHaveLength(4);
+    reloj.avanzar(2000);
+    sala.recibir(0, { t: "chat", texto: "   " }, a);
+    expect(b.recibidos.filter((m) => m.t === "chat")).toHaveLength(4);
+    expect(sala.repeticion().chat).toHaveLength(4);
+    expect(sala.repeticion(false).chat).toBeUndefined();
+    expect(sala.espectador().chat).toBeUndefined();
+    expect(a.ultimo("rechazo")).toBeUndefined();
+  });
+
   it("una conexión nueva del mismo jugador cierra la anterior", () => {
     const { sala, a } = preparar();
     const a2 = new ConexionFalsa();

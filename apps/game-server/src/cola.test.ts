@@ -11,6 +11,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Conexion, Reloj } from "./sala.js";
 import { COLA_SIN_VER_MS, ServidorPartidas } from "./servidor.js";
 
+/** Un miércoles a media mañana: sin eventos que den bonos, para que los saldos cuadren. */
+const SIN_EVENTO = () => Date.UTC(2026, 0, 7, 15);
+
 class RelojFalso implements Reloj {
   t = 1_000_000;
   private tareas: { en: number; fn: () => void; vivo: boolean }[] = [];
@@ -84,7 +87,12 @@ const cola = (metodo: "GET" | "POST" | "DELETE", token?: string, cuerpo?: unknow
 beforeAll(async () => {
   base = await baseEnMemoria();
   await migrar(base, await leerMigraciones());
-  servidor = new ServidorPartidas({ secreto: SECRETO, origenes: [], reloj, datos: datosPg(base) });
+  servidor = new ServidorPartidas({
+    secreto: SECRETO,
+    origenes: [],
+    reloj,
+    datos: datosPg(base, SIN_EVENTO),
+  });
   url = `http://127.0.0.1:${await servidor.escuchar(0, "127.0.0.1")}`;
 }, 30_000);
 
@@ -229,7 +237,7 @@ describe("cola clasificatoria", () => {
 
 describe("cobro de entradas", () => {
   it("devuelve las dos entradas si alguien cancela mientras se cobra", async () => {
-    const real = datosPg(base);
+    const real = datosPg(base, SIN_EVENTO);
     let soltar = () => {};
     const espera = new Promise<void>((ok) => (soltar = ok));
     const datos: Datos = {

@@ -49,7 +49,7 @@ const jugar = (a: string, b: string) =>
           motivo: null,
           clasificatoria: true,
           motor: 2,
-          repeticion: { formato: 1, entradas: [] },
+          repeticion: { formato: 1, entradas: [], chat: [{ jugador: 0, texto: "hola", entrada: 0 }] },
         })
       ).id,
   );
@@ -181,5 +181,7 @@ describe("repeticiones compartidas", () => {
     expect(await comoJugador(base, b, (c) => compartirPartida(c, p))).toBe(true);
     const r = await comoJugador(base, null, (c) => repeticionCompartida(c, p));
     expect(r).toMatchObject({ modo: "bola8", repeticion: { formato: 1 } });
+    // El chat se guarda para moderación pero no se publica.
+    expect((r!.repeticion as { chat?: unknown }).chat).toBeUndefined();
   });
 });

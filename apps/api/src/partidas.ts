@@ -3,6 +3,7 @@
  * entra a la cola, guardar las clasificatorias (rol `tacazo_partidas`) y cobrar
  * entradas y pagar premios (rol `tacazo_monedas`).
  */
+import { bonoVictoria } from "./eventos.js";
 import { ENGINE_VERSION } from "@tacazo/core";
 import { comoServidor, type Base } from "./db.js";
 import { restricciones } from "./moderacion.js";
@@ -11,6 +12,7 @@ import {
   comoMonedas,
   devolverEntrada,
   pagarPremio,
+  pagarBonoEvento,
   saldo,
   SaldoInsuficiente,
   salaPorId,
@@ -76,7 +78,7 @@ const nivelDe = (id: string) => {
 export const esModo = (x: unknown): x is Modo =>
   typeof x === "string" && (MODOS as readonly string[]).includes(x);
 
-export function datosPg(base: Base): Datos {
+export function datosPg(base: Base, ahora: () => number = Date.now): Datos {
   return {
     async perfil(jugador, modo) {
       const p = await comoServidor(base, async (c) => {
@@ -129,8 +131,10 @@ export function datosPg(base: Base): Datos {
     liquidar: (partida, nivel, a, b, ganador) =>
       comoMonedas(base, async (c) => {
         const sala = nivelDe(nivel);
-        if (ganador) await pagarPremio(c, partida, ganador, sala);
-        else for (const j of [a, b]) await devolverEntrada(c, partida, j, sala);
+        if (ganador) {
+          await pagarPremio(c, partida, ganador, sala);
+          await pagarBonoEvento(c, partida, ganador, Math.round(sala.premio * bonoVictoria(ahora())));
+        } else for (const j of [a, b]) await devolverEntrada(c, partida, j, sala);
       }),
     guardar: (p) =>
       comoServidor(base, async (c) => {

@@ -4,6 +4,10 @@
  */
 export const es = {
   html: {
+    chat: "Chat",
+    chatEscribe: "Escribe…",
+    chatEnviar: "Enviar",
+    pestanaLogros: "Logros",
     social: "Social",
     socialTitulo: "Social",
     pestanaAmigos: "Amigos",
@@ -169,6 +173,45 @@ export const es = {
     puntos: "se quedó con menos puntos",
     entradas: "tuvo menos puntos al acabar las entradas",
   },
+  chat: {
+    frases: {
+      hola: "¡Hola!",
+      suerte: "¡Suerte!",
+      buenTiro: "¡Buen tiro!",
+      uy: "¡Uy!",
+      gracias: "Gracias",
+      perdon: "Perdón",
+      pensando: "Déjame pensar…",
+      buenaPartida: "Buena partida",
+    } as Record<string, string>,
+    bloquear: (n: string) => `Bloquear a ${n}`,
+    desbloquear: (n: string) => `Desbloquear a ${n}`,
+  },
+  eventos: {
+    nombres: {
+      "finde-doble": "Fin de semana: premio diario doble",
+      "hora-feliz": "Hora feliz: 25 % más al ganar",
+    } as Record<string, string>,
+    activo: (n: string) => `Evento ahora: ${n}.`,
+    proximo: (n: string, cuando: string) => `Próximo evento: ${n} (${cuando}).`,
+  },
+  logros: {
+    nombres: {
+      "primera-victoria": "Primera victoria",
+      "diez-victorias": "Diez victorias",
+      "cincuenta-victorias": "Cincuenta victorias",
+      "cien-partidas": "Cien partidas",
+      "todos-los-modos": "Juega los seis modos",
+      campeon: "Campeón de torneo",
+      "cinco-amigos": "Cinco amigos",
+      "en-club": "Únete a un club",
+      compartir: "Comparte una repetición",
+    } as Record<string, string>,
+    premio: (n: string) => `${n} monedas`,
+    cobrar: "Cobrar",
+    cobrado: "Cobrado",
+    cobradoAhora: (n: string) => `+${n} monedas.`,
+  },
   social: {
     titulo: "Social",
     necesitaJugador: "Para amigos y clubes necesitas un jugador (gratis, sin correo).",
@@ -275,10 +318,13 @@ export const es = {
     detalle: "Qué pasó (opcional)",
     enviar: "Enviar",
     reportado: "Gracias. Lo revisaremos.",
-    motivos: { trampa: "Trampa", nombre: "Nombre ofensivo", abandono: "Abandono", otro: "Otro" } as Record<
-      string,
-      string
-    >,
+    motivos: {
+      trampa: "Trampa",
+      nombre: "Nombre ofensivo",
+      abandono: "Abandono",
+      chat: "Chat ofensivo",
+      otro: "Otro",
+    } as Record<string, string>,
     nivel: (n: string) => `Nivel ${n}`,
     hasta: (f: string) => `(hasta ${f})`,
     cerrada: "(jugador cerrado)",

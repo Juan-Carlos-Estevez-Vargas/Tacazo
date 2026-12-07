@@ -2,6 +2,10 @@ import type { Mensajes } from "./es.js";
 
 export const pt: Mensajes = {
   html: {
+    chat: "Chat",
+    chatEscribe: "Escreva…",
+    chatEnviar: "Enviar",
+    pestanaLogros: "Conquistas",
     social: "Social",
     socialTitulo: "Social",
     pestanaAmigos: "Amigos",
@@ -166,6 +170,45 @@ export const pt: Mensajes = {
     puntos: "ficou com menos pontos",
     entradas: "tinha menos pontos ao fim das entradas",
   },
+  chat: {
+    frases: {
+      hola: "Oi!",
+      suerte: "Boa sorte!",
+      buenTiro: "Bela tacada!",
+      uy: "Ops!",
+      gracias: "Valeu",
+      perdon: "Desculpa",
+      pensando: "Deixa eu pensar…",
+      buenaPartida: "Boa partida",
+    },
+    bloquear: (n) => `Bloquear ${n}`,
+    desbloquear: (n) => `Desbloquear ${n}`,
+  },
+  eventos: {
+    nombres: {
+      "finde-doble": "Fim de semana: prêmio diário em dobro",
+      "hora-feliz": "Happy hour: 25% a mais ao vencer",
+    },
+    activo: (n) => `Evento agora: ${n}.`,
+    proximo: (n, cuando) => `Próximo evento: ${n} (${cuando}).`,
+  },
+  logros: {
+    nombres: {
+      "primera-victoria": "Primeira vitória",
+      "diez-victorias": "Dez vitórias",
+      "cincuenta-victorias": "Cinquenta vitórias",
+      "cien-partidas": "Cem partidas",
+      "todos-los-modos": "Jogue os seis modos",
+      campeon: "Campeão de torneio",
+      "cinco-amigos": "Cinco amigos",
+      "en-club": "Entre em um clube",
+      compartir: "Compartilhe um replay",
+    },
+    premio: (n) => `${n} moedas`,
+    cobrar: "Resgatar",
+    cobrado: "Resgatado",
+    cobradoAhora: (n) => `+${n} moedas.`,
+  },
   social: {
     titulo: "Social",
     necesitaJugador: "Amigos e clubes precisam de um jogador (grátis, sem e-mail).",
@@ -271,7 +314,13 @@ export const pt: Mensajes = {
     detalle: "O que aconteceu (opcional)",
     enviar: "Enviar",
     reportado: "Obrigado. Vamos revisar.",
-    motivos: { trampa: "Trapaça", nombre: "Nome ofensivo", abandono: "Abandono", otro: "Outro" },
+    motivos: {
+      trampa: "Trapaça",
+      nombre: "Nome ofensivo",
+      abandono: "Abandono",
+      chat: "Chat ofensivo",
+      otro: "Outro",
+    },
     nivel: (n) => `Nível ${n}`,
     hasta: (f) => `(até ${f})`,
     cerrada: "(jogador encerrado)",

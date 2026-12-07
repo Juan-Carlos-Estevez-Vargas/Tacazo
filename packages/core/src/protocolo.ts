@@ -1,3 +1,4 @@
+import { MAX_CHAT, esFrase, type Frase } from "./chat.js";
 import type { EstadoReglas, ModoId } from "./modos.js";
 import type { Shot } from "./physics.js";
 import type { Veredicto } from "./reglas/comun.js";
@@ -9,7 +10,7 @@ import type { Veredicto } from "./reglas/comun.js";
  */
 
 /** Versión del protocolo; el saludo la compara. */
-export const PROTOCOLO = 2;
+export const PROTOCOLO = 3;
 /** Tamaño máximo de un mensaje del cliente, en bytes. */
 export const MAX_MENSAJE = 4096;
 
@@ -44,7 +45,13 @@ export type MensajeCliente =
       readonly tiro: Shot;
       readonly cantar?: number;
       readonly blanca?: { readonly x: number; readonly y: number };
-    };
+    }
+  | { readonly t: "chat"; readonly frase: Frase }
+  | { readonly t: "chat"; readonly texto: string };
+
+/** Una línea de chat tal como la reenvía el servidor (el texto ya va limpio). */
+export type LineaChat =
+  { readonly jugador: 0 | 1; readonly frase: Frase } | { readonly jugador: 0 | 1; readonly texto: string };
 
 export type MensajeServidor =
   | { readonly t: "bienvenida"; readonly jugador: 0 | 1; readonly estado: Snapshot }
@@ -62,6 +69,7 @@ export type MensajeServidor =
       readonly estado: Snapshot;
     }
   | { readonly t: "tiempo"; readonly jugador: 0 | 1; readonly estado: Snapshot }
+  | ({ readonly t: "chat" } & LineaChat)
   | { readonly t: "rechazo"; readonly motivo: string }
   | {
       readonly t: "error";
@@ -145,6 +153,14 @@ export function leerMensajeCliente(texto: string): Lectura {
         },
       };
     }
+    case "chat":
+      if (x.frase !== undefined) {
+        if (!soloClaves(x, ["t", "frase"]) || !esFrase(x.frase)) return no("Frase inválida");
+        return { ok: true, msg: { t: "chat", frase: x.frase } };
+      }
+      if (!soloClaves(x, ["t", "texto"]) || typeof x.texto !== "string" || x.texto.length > 4 * MAX_CHAT)
+        return no("Mensaje de chat inválido");
+      return { ok: true, msg: { t: "chat", texto: x.texto } };
     default:
       return no("Tipo de mensaje desconocido");
   }

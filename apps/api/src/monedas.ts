@@ -6,10 +6,20 @@
  * cliente pide acciones ("entrar a la sala club"), nunca manda montos.
  */
 import { comoRol, type Base, type Consulta } from "./db.js";
+import { multiplicadorDiario } from "./eventos.js";
 
 export type Sistema = "emision" | "mesa" | "tienda";
 export type TipoMovimiento =
-  "bienvenida" | "diario" | "entrada" | "premio" | "devolucion" | "anuncio" | "compra" | "ajuste";
+  | "bienvenida"
+  | "diario"
+  | "entrada"
+  | "premio"
+  | "devolucion"
+  | "anuncio"
+  | "compra"
+  | "ajuste"
+  | "evento"
+  | "logro";
 
 export type Asiento =
   | { readonly jugador: string; readonly monto: number }
@@ -114,13 +124,27 @@ export const darBienvenida = (c: Consulta, jugador: string) =>
     asientos: pagar(jugador, BIENVENIDA, "emision"),
   });
 
+/** Premio diario de hoy (los eventos lo pueden multiplicar). */
+export const premioDiario = (ahora: number): number => Math.round(PREMIO_DIARIO * multiplicadorDiario(ahora));
+
 /** Premio diario: una vez por día local. Devuelve false si ya lo cobró hoy. */
 export const cobrarDiario = (c: Consulta, jugador: string, ahora: number) =>
   mover(c, {
     clave: `diario:${jugador}:${diaLocal(ahora)}`,
     tipo: "diario",
-    asientos: pagar(jugador, PREMIO_DIARIO, "emision"),
+    asientos: pagar(jugador, premioDiario(ahora), "emision"),
   });
+
+/** Bono de evento al ganador de una clasificatoria (sale de emisión). Una vez por partida. */
+export function pagarBonoEvento(
+  c: Consulta,
+  partida: string,
+  ganador: string,
+  monto: number,
+): Promise<boolean> {
+  if (monto <= 0) return Promise.resolve(false);
+  return mover(c, { clave: `bono:${partida}`, tipo: "evento", asientos: pagar(ganador, monto, "emision") });
+}
 
 /** Cobra la entrada de una sala clasificatoria. Lanza SaldoInsuficiente si no alcanza. */
 export function cobrarEntrada(

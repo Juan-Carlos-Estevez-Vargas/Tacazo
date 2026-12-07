@@ -263,7 +263,8 @@ export async function compartirPartida(c: Consulta, id: string): Promise<boolean
 
 export async function repeticionCompartida(c: Consulta, id: string) {
   const { rows } = await c.query<{ modo: string; repeticion: unknown; terminada: string }>(
-    "SELECT modo, repeticion, terminada FROM partidas WHERE id = $1 AND compartida",
+    // El chat queda solo para moderación: no se publica con la repetición.
+    "SELECT modo, repeticion - 'chat' AS repeticion, terminada FROM partidas WHERE id = $1 AND compartida",
     [id],
   );
   return rows[0] ?? null;
