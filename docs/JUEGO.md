@@ -7,16 +7,18 @@ cómo se juega cada uno y en qué fase llega.
 
 | Modo | Mesa | Fase | Estado |
 | --- | --- | --- | --- |
-| Bola 8 | Pool de 9 pies, 6 troneras | 1 | Jugable contra el bot, sin conexión |
-| Bola 9 | Pool de 9 pies | 7 | Por hacer |
-| Bola 10 | Pool de 9 pies | 7 | Por hacer |
-| Carambola libre | Carambola de 2,84 m, sin troneras | 8 | Por hacer |
-| Carambola a una banda | Carambola | 8 | Por hacer |
-| Carambola a 3 bandas | Carambola | 8 | Por hacer |
-| Snooker | Snooker de 12 pies, troneras estrechas | 8 | Por hacer |
+| Bola 8 | Pool de 9 pies, 6 troneras | 1 | Jugable: bot, amigo y clasificatoria |
+| Bola 9 | Pool de 9 pies | 7 | Jugable: bot, amigo y clasificatoria |
+| Bola 10 | Pool de 9 pies | 7 | Jugable: bot, amigo y clasificatoria |
+| Carambola libre | Carambola de 2,84 m, sin troneras | 8 | Jugable: bot, amigo y clasificatoria |
+| Carambola a 3 bandas | Carambola de 2,84 m | 8 | Jugable: bot, amigo y clasificatoria |
+| Snooker | Snooker de 12 pies, troneras estrechas | 8 | Jugable: bot, amigo y clasificatoria |
 
 Cada modo es una mesa (`TableSpec` en `packages/core`), un juego de bolas y un
-motor de reglas propio. El rating y las salas son por modo.
+motor de reglas propio, unidos en `packages/core/src/modos.ts` (interfaz
+`Modo`). La sala del servidor, el cliente, el bot y las repeticiones solo
+hablan con esa interfaz. El rating y las colas son por modo. La carambola a
+una banda queda fuera por ahora: sale cuando haya jugadores pidiéndola.
 
 ## Formas de jugar
 
@@ -50,6 +52,55 @@ bandas, troneras) y deciden faltas, turno y ganador.
 | La 8 | Cuando ya no quedan bolas de su grupo. Hay que cantar la tronera |
 | Gana | Mete la 8 en la tronera cantada sin falta |
 | Pierde | Mete la 8 antes de tiempo, en otra tronera, sin cantar o con falta |
+
+### Bola 9 y bola 10
+
+Código: `packages/core/src/reglas/bola9.ts`. Pruebas: `bola9.test.ts`.
+
+| Situación | Qué pasa |
+| --- | --- |
+| Armado | Bola 9: rombo con la 1 en la punta y la 9 en el centro. Bola 10: triángulo con la 10 en el centro |
+| Saque | Hay que tocar la 1. Es legal si cae una bola o 4 bolas tocan banda |
+| Siempre | Hay que tocar primero la bola más baja de la mesa |
+| Bola 9 | Gana quien mete la 9 sin falta, también en el saque o en combinación |
+| Bola 10 | Se canta tronera en cada tiro. Sigue quien mete la más baja en la tronera cantada; las demás que caen se quedan fuera. La 10 solo gana cuando es la más baja y va a la tronera cantada; si cae antes, vuelve al punto |
+| Faltas | Las de bola 8. Bola en mano en toda la mesa para el rival. La bola final que cae con falta vuelve al punto |
+| Tres faltas seguidas | Pierde la partida |
+| Simplificado | Sin "push out" ni cantar seguridad |
+
+### Carambola libre y a tres bandas
+
+Código: `packages/core/src/reglas/carambola.ts`. Pruebas: `carambola.test.ts`.
+
+| Situación | Qué pasa |
+| --- | --- |
+| Bolas | Blanca (jugador que sale), amarilla (el otro) y roja |
+| Salida | Roja en el punto de pie, amarilla en el de cabecera y blanca en la línea de cabecera a un lado. Hay que tocar primero la roja |
+| Punto (libre) | La bola del jugador toca las otras dos |
+| Punto (tres bandas) | Además, toca banda al menos 3 veces antes de tocar la segunda bola |
+| Turno | Quien hace punto sigue; si no, cuenta la entrada y pasa |
+| Fin | Gana quien llega primero a 25 (libre) o 10 (tres bandas). Si se acaban las entradas (30 o 40), gana quien lleve más; con empate se sigue |
+
+### Snooker
+
+Código: `packages/core/src/reglas/snooker.ts`. Pruebas: `snooker.test.ts`.
+
+| Situación | Qué pasa |
+| --- | --- |
+| Bolas | 15 rojas (1 punto) y amarilla 2, verde 3, marrón 4, azul 5, rosa 6, negra 7 |
+| Saque | Desde la D, hay que tocar una roja |
+| Con rojas | Roja y luego un color. El color que se toca primero es el elegido; solo vale meter ese y vuelve a su punto |
+| Sin rojas | Los colores en orden, de amarilla a negra, y se quedan fuera |
+| Faltas | Blanca en tronera, no tocar, tocar primero otra bola o meter la que no es. El rival suma lo mayor entre 4 y el valor de las bolas en juego |
+| Blanca en tronera | El rival la deja dentro de la D |
+| Fin | Al caer la negra final gana quien tenga más puntos; con empate, la negra vuelve y se sigue |
+| Simplificado | Sin "free ball" ni "miss" |
+
+### Tiros dorados por mesa
+
+Los tiros dorados (`packages/core/test/tiros-dorados.json`) tienen 50 tiros de
+pool, 10 de carambola y 10 de snooker. Si un cambio de física mueve un bit en
+cualquiera de las tres mesas, la prueba falla.
 
 ### Jugar en el navegador
 

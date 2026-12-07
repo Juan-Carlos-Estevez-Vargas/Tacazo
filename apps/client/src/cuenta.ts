@@ -196,6 +196,7 @@ export function buscarRival(
   sala: string,
   alCambiar: (e: EstadoBusqueda) => void,
   alFallar: (motivo: string) => void,
+  modo = "bola8",
 ): () => void {
   let activo = true;
   let temporizador = 0;
@@ -226,7 +227,7 @@ export function buscarRival(
     activo = false;
     alFallar(e instanceof Error ? e.message : msg().cola.noBuscar);
   };
-  void pedir("POST", { modo: "bola8", sala }).then(leer).catch(fallo);
+  void pedir("POST", { modo, sala }).then(leer).catch(fallo);
   return () => {
     if (!activo) return;
     activo = false;

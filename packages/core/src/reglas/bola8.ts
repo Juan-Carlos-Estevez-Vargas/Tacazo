@@ -1,4 +1,7 @@
 import type { SimEvent, World } from "../physics.js";
+import type { BallInHand, Player } from "./comun.js";
+
+export type { BallInHand, Player } from "./comun.js";
 
 /**
  * Reglas de bola 8 (basadas en las reglas mundiales de pool, simplificadas
@@ -11,8 +14,6 @@ import type { SimEvent, World } from "../physics.js";
  */
 
 export type Group = "lisas" | "rayadas";
-export type Player = 0 | 1;
-export type BallInHand = "no" | "cabecera" | "cualquiera";
 
 export type Foul =
   "blanca-en-tronera" | "sin-contacto" | "primera-bola-incorrecta" | "sin-banda" | "saque-ilegal" | "tiempo";

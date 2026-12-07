@@ -12,6 +12,18 @@ export interface PuntoMesa {
   readonly y: number;
 }
 
+/** Cómo se pintan las bolas de cada juego. */
+export type EstiloBolas = "pool" | "carambola" | "snooker";
+
+export interface OpcionesMesa {
+  readonly estilo: EstiloBolas;
+  /** La D del snooker: zona donde se deja la blanca. */
+  readonly d?: { readonly centro: PuntoMesa; readonly radio: number };
+}
+
+/** Colores del snooker de la amarilla (16) a la negra (21). */
+const COLORES_SNOOKER = ["#e9c21a", "#1d8a4e", "#7a4a26", "#1f4fbf", "#e98aa8", "#111111"] as const;
+
 /**
  * Dibuja la mesa con PixiJS. Trabaja en metros (origen abajo a la izquierda,
  * y hacia arriba) y convierte a píxeles. En pantallas verticales gira la mesa
@@ -31,7 +43,21 @@ export class VistaMesa {
   /** Píxeles por metro. */
   private k = 400;
 
-  constructor(private readonly mesa: TableSpec) {}
+  private opciones: OpcionesMesa = { estilo: "pool" };
+
+  constructor(private mesa: TableSpec) {}
+
+  /** Cambia de mesa (otro modo de juego) y la vuelve a dibujar. */
+  cambiarMesa(mesa: TableSpec, opciones: OpcionesMesa): void {
+    if (mesa === this.mesa && opciones.estilo === this.opciones.estilo) return;
+    this.mesa = mesa;
+    this.opciones = opciones;
+    this.ajustar();
+  }
+
+  get tabla(): TableSpec {
+    return this.mesa;
+  }
 
   async iniciar(contenedor: HTMLElement): Promise<void> {
     await this.app.init({
@@ -104,12 +130,19 @@ export class VistaMesa {
     for (let i = 1; i < 4; i++)
       for (const x of [-MARCO / 2 - 0.01, W + MARCO / 2 + 0.01])
         fondo.circle(x * k, (H - (H * i) / 4) * k, 0.008 * k).fill(COLORES.laton);
-    // Línea de cabecera y punto de pie.
+    // Línea de cabecera (en snooker, con la D) y punto de pie.
     const cab = this.mesa.headStringX * k;
     fondo
       .moveTo(cab, 0)
       .lineTo(cab, H * k)
       .stroke({ width: 1, color: "#ffffff", alpha: 0.12 });
+    const d = this.opciones.d;
+    if (d) {
+      const c = this.px(d.centro);
+      fondo
+        .arc(c.x, c.y, d.radio * k, Math.PI / 2, (3 * Math.PI) / 2)
+        .stroke({ width: 1, color: "#ffffff", alpha: 0.18 });
+    }
     const pie = this.px(this.mesa.footSpot);
     fondo.circle(pie.x, pie.y, 0.006 * k).fill({ color: "#ffffff", alpha: 0.25 });
     // Gomas.
@@ -141,10 +174,17 @@ export class VistaMesa {
     const R = this.mesa.ballRadius * this.k;
     const c = new Container();
     const g = new Graphics();
+    const estilo = this.opciones.estilo;
     if (id === 0) {
       g.circle(0, 0, R).fill(COLORES.marfil);
       // El punto de tiza del logo.
       g.circle(-R * 0.35, R * 0.35, R * 0.16).fill(COLORES.tiza);
+      c.addChild(g);
+    } else if (estilo === "carambola") {
+      g.circle(0, 0, R).fill(id === 1 ? "#f2c40f" : "#c8231d");
+      c.addChild(g);
+    } else if (estilo === "snooker") {
+      g.circle(0, 0, R).fill(id <= 15 ? "#b3201b" : COLORES_SNOOKER[id - 16]!);
       c.addChild(g);
     } else {
       const raya = id > 8;
@@ -175,6 +215,8 @@ export class VistaMesa {
 
   /** Coloca las bolas. Las que no están en la mesa se esconden. */
   ponerBolas(bolas: readonly { id: number; x: number; y: number; onTable: boolean }[]): void {
+    // Las bolas de otro modo de juego (que ya no existen) también se esconden.
+    for (const [id, c] of this.bolas) if (!bolas.some((b) => b.id === id)) c.visible = false;
     for (const b of bolas) {
       const c = this.bolas.get(b.id) ?? this.crearBola(b.id);
       c.visible = b.onTable;
@@ -254,7 +296,14 @@ export class VistaMesa {
     m.clear();
     const k = this.k;
     const { height: H, ballRadius: R } = this.mesa;
-    if (opc.zonaCabecera)
+    const d = this.opciones.d;
+    if (opc.zonaCabecera && d) {
+      const c = this.px(d.centro);
+      m.moveTo(c.x, c.y)
+        .arc(c.x, c.y, d.radio * k, Math.PI / 2, (3 * Math.PI) / 2)
+        .closePath()
+        .fill({ color: "#ffffff", alpha: 0.08 });
+    } else if (opc.zonaCabecera)
       m.rect(0, 0, this.mesa.headStringX * k, H * k).fill({ color: "#ffffff", alpha: 0.05 });
     if (opc.blanca && opc.blancaValida !== null && opc.blancaValida !== undefined) {
       const p = this.px(opc.blanca);

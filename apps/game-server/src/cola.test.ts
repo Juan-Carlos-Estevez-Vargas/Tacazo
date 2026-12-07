@@ -98,7 +98,7 @@ describe("cola clasificatoria", () => {
     expect((await cola("POST", undefined, { modo: "bola8", sala: "barrio" })).status).toBe(401);
     expect((await cola("POST", "inv.falso.1.x", { modo: "bola8", sala: "barrio" })).status).toBe(401);
     const { token } = await nuevoJugador("Val");
-    expect((await cola("POST", token, { modo: "snooker", sala: "barrio" })).status).toBe(400);
+    expect((await cola("POST", token, { modo: "piramide", sala: "barrio" })).status).toBe(400);
     expect((await cola("GET", token)).status).toBe(200);
   });
 

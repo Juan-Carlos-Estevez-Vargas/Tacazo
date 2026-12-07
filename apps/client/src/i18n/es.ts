@@ -5,7 +5,8 @@
 export const es = {
   html: {
     titulo: "Tacazo",
-    descripcion: "Billar en línea gratis: bola 8 contra el bot, con amigos o en clasificatorias.",
+    descripcion:
+      "Billar en línea gratis: bola 8, bola 9, bola 10, carambola y snooker contra el bot, con amigos o en clasificatorias.",
     tiempoTurno: "Tiempo del turno",
     verRepeticion: "Ver repetición",
     enlaceTexto: "Mándale este enlace a tu amigo:",
@@ -23,6 +24,7 @@ export const es = {
     potenciaTexto: "Arrastra y suelta para tirar",
     inclinacion: "Inclinación",
     nivelBot: "Nivel del bot",
+    modoJuego: "Modo de juego",
     botFacil: "Bot fácil",
     botMedio: "Bot medio",
     botDificil: "Bot difícil",
@@ -87,10 +89,24 @@ export const es = {
     sinConexion: "No se pudo conectar",
     sinConexionServidor: "No se pudo conectar con el servidor",
   },
+  modos: {
+    bola8: "Bola 8",
+    bola9: "Bola 9",
+    bola10: "Bola 10",
+    carambola: "Carambola libre",
+    tresbandas: "Tres bandas",
+    snooker: "Snooker",
+  },
   marcador: {
     abierta: "Mesa abierta",
     lisas: "Lisas",
     rayadas: "Rayadas",
+    puntos: (p: number, entradas: number) => `${p} pts · ${entradas} entradas`,
+    pts: (p: number) => `${p} pts`,
+    toca: (n: number) => `Toca la ${n}`,
+    roja: "Roja",
+    color: "Color",
+    serie: (n: number) => `Serie de ${n}`,
   },
   juego: {
     saque: "Tu saque. Puedes mover la blanca detrás de la línea.",
@@ -102,6 +118,11 @@ export const es = {
     cantada: "Tronera cantada. Apunta y tira.",
     falta: (faltas: string) => `Falta: ${faltas}.`,
     ochoAlPunto: "La 8 vuelve al punto de pie.",
+    cantaTronera: (n: number) => `Canta la tronera de la ${n} (tócala o usa las teclas 1 a 6).`,
+    cantaTroneraTocar: (n: number) => `Toca la tronera donde vas a meter la ${n}.`,
+    bolaAlPunto: (n: number) => `La ${n} vuelve a su punto.`,
+    saqueCarambola: "Tu salida: toca primero la roja. Tiras con la blanca; tu rival, con la amarilla.",
+    saqueSnooker: "Tu saque: puedes mover la blanca dentro de la D.",
     sigues: "¡Bien! Sigues tú.",
     ganaste: "¡Ganaste!",
     gano: (nombre: string | null): string => (nombre === null ? "No ganó nadie." : `Ganó ${nombre}.`),
@@ -114,7 +135,7 @@ export const es = {
     esperandoAmigo: "Esperando a tu amigo. Comparte el enlace.",
     rivalCaido: "Tu rival se desconectó; lo esperamos 60 s.",
     reconectando: "Se cayó la conexión. Reconectando…",
-    compartirTexto: "¿Echamos una de bola 8?",
+    compartirTexto: "¿Echamos una partida de billar?",
     enlaceCopiado: "Enlace copiado. Mándaselo a tu amigo.",
   },
   faltas: {
@@ -124,6 +145,7 @@ export const es = {
     "sin-banda": "ninguna bola tocó banda",
     "saque-ilegal": "saque ilegal",
     tiempo: "se acabó el tiempo",
+    "bola-incorrecta-en-tronera": "metió una bola que no era",
   },
   derrotas: {
     "8-antes-de-tiempo": "metió la 8 antes de tiempo",
@@ -131,6 +153,9 @@ export const es = {
     "8-con-falta": "metió la 8 con falta",
     "8-sin-cantar": "metió la 8 sin cantar tronera",
     abandono: "abandonó la partida",
+    "tres-faltas": "hizo tres faltas seguidas",
+    puntos: "se quedó con menos puntos",
+    entradas: "tuvo menos puntos al acabar las entradas",
   },
   cola: {
     titulo: "Partida clasificatoria",

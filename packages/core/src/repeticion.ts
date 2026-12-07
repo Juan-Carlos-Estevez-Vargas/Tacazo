@@ -7,8 +7,9 @@ import {
   type SimEvent,
   type World,
 } from "./physics.js";
-import * as bola8 from "./reglas/bola8.js";
-import { POOL_9FT, type TableSpec } from "./table.js";
+import { modo as modoDe, type EstadoReglas, type ModoId } from "./modos.js";
+import { ballsOnTable } from "./reglas/comun.js";
+import { MESAS } from "./table.js";
 
 type Jugador = 0 | 1;
 
@@ -29,7 +30,7 @@ export type EntradaRepeticion =
   | { readonly tipo: "abandono"; readonly jugador: Jugador };
 
 /**
- * Todo lo necesario para volver a jugar una partida de bola 8 con el motor:
+ * Todo lo necesario para volver a jugar una partida con el motor:
  * la posición inicial y las entradas de los jugadores. Las posiciones de
  * cada tiro no se guardan; se recalculan, y las huellas confirman que dan lo
  * mismo que en el servidor.
@@ -37,6 +38,8 @@ export type EntradaRepeticion =
 export interface Repeticion {
   readonly formato: 1;
   readonly motor: number;
+  /** Modo de juego; las repeticiones viejas no lo traen y son de bola 8. */
+  readonly modo?: ModoId;
   readonly sala: string;
   readonly mesa: string;
   readonly semilla: number;
@@ -47,11 +50,9 @@ export interface Repeticion {
   readonly motivo: string | null;
 }
 
-const MESAS: Record<string, TableSpec> = { [POOL_9FT.id]: POOL_9FT };
-
 export interface PasoRepeticion {
   readonly entrada: EntradaRepeticion;
-  readonly reglas: bola8.Bola8State;
+  readonly reglas: EstadoReglas;
   /** Huella recalculada (solo en tiros). */
   readonly hash: string | null;
   /** Lo que pasó en el tiro y cuántos pasos de física duró (vacío si no fue tiro). */
@@ -70,26 +71,27 @@ export function* reproducir(
 ): Generator<PasoRepeticion, void, void> {
   const mesa = MESAS[rep.mesa];
   if (!mesa) throw new Error(`Mesa desconocida: ${rep.mesa}`);
+  const m = modoDe(rep.modo ?? "bola8");
   const w = createWorld(mesa, rep.inicio);
-  let reglas = bola8.newGame(0);
+  let reglas = m.nuevo(0);
   for (const e of rep.entradas) {
     if (e.tipo === "tiempo") {
-      reglas = bola8.timeoutFoul(reglas);
+      reglas = m.tiempo(reglas, ballsOnTable(w));
       yield { entrada: e, reglas, hash: null, eventos: [], pasos: 0, coincide: true };
       continue;
     }
     if (e.tipo === "abandono") {
-      reglas = bola8.forfeit(reglas, e.jugador);
+      reglas = m.abandono(reglas, e.jugador);
       yield { entrada: e, reglas, hash: null, eventos: [], pasos: 0, coincide: true };
       continue;
     }
-    if (e.blanca) bola8.placeCueBall(w, reglas.ballInHand, e.blanca.x, e.blanca.y);
+    if (e.blanca) m.dejar(w, reglas, e.blanca.x, e.blanca.y);
     alTiro?.(w, e.tiro);
-    const antes = bola8.ballsOnTable(w);
-    const res = simulateShot(w, e.tiro);
-    const v = bola8.judgeShot(reglas, antes, res.events, e.cantar === null ? {} : { pocket: e.cantar });
+    const antes = ballsOnTable(w);
+    const res = simulateShot(w, e.tiro, undefined, m.bolaJugador(reglas));
+    const v = m.juzgar(reglas, antes, res.events, e.cantar);
     const hash = worldHash(w);
-    for (const id of v.respot) bola8.spotBall(w, id);
+    for (const id of v.respot) m.reponer(w, id);
     reglas = v.state;
     yield { entrada: e, reglas, hash, eventos: res.events, pasos: res.steps, coincide: hash === e.hash };
   }
@@ -98,7 +100,7 @@ export function* reproducir(
 /** Vuelve a jugar la partida entera y dice si todas las huellas coinciden. */
 export function verificarRepeticion(rep: Repeticion): { ok: boolean; fallos: number[] } {
   const fallos: number[] = [];
-  let ultimo: bola8.Bola8State | null = null;
+  let ultimo: EstadoReglas | null = null;
   try {
     for (const p of reproducir(rep)) {
       if (!p.coincide && p.entrada.tipo === "tiro") fallos.push(p.entrada.seq);

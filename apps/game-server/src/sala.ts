@@ -1,14 +1,17 @@
 import {
   ENGINE_VERSION,
-  POOL_9FT,
-  bola8,
+  MODOS,
+  ballsOnTable,
   createRng,
   createWorld,
-  rack8,
+  puedeTirarDesdeAhi,
   simulateShot,
   worldHash,
   type BallInit,
   type EntradaRepeticion,
+  type EstadoReglas,
+  type Modo,
+  type ModoId,
   type MensajeCliente,
   type MensajeServidor,
   type Repeticion,
@@ -55,13 +58,14 @@ interface Silla {
 }
 
 /**
- * Sala de bola 8 para dos jugadores. El servidor es la autoridad: recibe la
+ * Sala de dos jugadores para cualquier modo. El servidor es la autoridad: recibe la
  * intención del tiro, lo simula con el mismo motor que el cliente, aplica las
  * reglas y manda el resultado con la huella del estado a los dos.
  */
 export class Sala {
   private readonly mundo: World;
-  private reglas: bola8.Bola8State = bola8.newGame(0);
+  private readonly juego: Modo;
+  private reglas: EstadoReglas;
   private fase: Snapshot["fase"] = "esperando";
   private readonly sillas: [Silla | null, Silla | null] = [null, null];
   private readonly inicio: BallInit[];
@@ -77,9 +81,12 @@ export class Sala {
     readonly id: string,
     readonly semilla: number,
     private readonly reloj: Reloj = relojReal,
+    readonly modo: ModoId = "bola8",
   ) {
-    this.inicio = rack8(POOL_9FT, createRng(semilla));
-    this.mundo = createWorld(POOL_9FT, this.inicio);
+    this.juego = MODOS[modo];
+    this.reglas = this.juego.nuevo(0);
+    this.inicio = this.juego.armar(createRng(semilla));
+    this.mundo = createWorld(this.juego.mesa, this.inicio);
     this.creada = reloj.ahora();
   }
 
@@ -165,26 +172,27 @@ export class Sala {
     if (this.reglas.turn !== jugador) return "No es tu turno";
     if (m.seq !== s.seq + 1) return "Secuencia repetida o fuera de orden";
     const hand = this.reglas.ballInHand;
-    const cue = this.mundo.balls.find((b) => b.id === 0)!;
+    const j = this.juego;
     if (m.blanca) {
       if (hand === "no") return "No tienes bola en mano";
-      if (!bola8.canPlaceCueBall(this.mundo, hand, m.blanca.x, m.blanca.y))
+      if (!j.puedeDejar(this.mundo, this.reglas, m.blanca.x, m.blanca.y))
         return "No se puede dejar la blanca ahí";
-    } else if (!cue.onTable) return "Tienes que dejar la blanca en la mesa";
-    else if (hand === "cabecera" && cue.x > POOL_9FT.headStringX) return "La blanca va detrás de la línea";
-    const on = bola8.ballsOnTable(this.mundo);
-    if (bola8.needsCall(this.reglas, on) && m.cantar === undefined) return "Canta la tronera de la 8";
-    if (m.cantar !== undefined && m.cantar >= POOL_9FT.pockets.length) return "Esa tronera no existe";
+    } else if (!puedeTirarDesdeAhi(j, this.mundo, this.reglas)) {
+      const cue = this.mundo.balls.find((b) => b.id === j.bolaJugador(this.reglas));
+      return cue?.onTable ? "La blanca va detrás de la línea" : "Tienes que dejar la blanca en la mesa";
+    }
+    const on = ballsOnTable(this.mundo);
+    if (j.cantar(this.reglas, on) && m.cantar === undefined) return "Canta la tronera";
+    if (m.cantar !== undefined && m.cantar >= j.mesa.pockets.length) return "Esa tronera no existe";
 
     // Aceptado.
     s.seq = m.seq;
-    if (m.blanca) bola8.placeCueBall(this.mundo, hand, m.blanca.x, m.blanca.y);
-    const antes = bola8.ballsOnTable(this.mundo);
-    const res = simulateShot(this.mundo, m.tiro);
-    const call = m.cantar === undefined ? {} : { pocket: m.cantar };
-    const v = bola8.judgeShot(this.reglas, antes, res.events, call);
+    if (m.blanca) j.dejar(this.mundo, this.reglas, m.blanca.x, m.blanca.y);
+    const antes = ballsOnTable(this.mundo);
+    const res = simulateShot(this.mundo, m.tiro, undefined, j.bolaJugador(this.reglas));
+    const v = j.juzgar(this.reglas, antes, res.events, m.cantar ?? null);
     const hash = worldHash(this.mundo);
-    for (const id of v.respot) bola8.spotBall(this.mundo, id);
+    for (const id of v.respot) j.reponer(this.mundo, id);
     this.reglas = v.state;
     this.entradas.push({
       tipo: "tiro",
@@ -222,15 +230,20 @@ export class Sala {
   private seAcaboElTiempo(): void {
     if (this.fase !== "jugando") return;
     const jugador = this.reglas.turn;
-    this.reglas = bola8.timeoutFoul(this.reglas);
+    this.reglas = this.juego.tiempo(this.reglas, ballsOnTable(this.mundo));
     this.entradas.push({ tipo: "tiempo", jugador });
+    if (this.reglas.phase === "terminada") {
+      this.terminar();
+      this.difundirEstado();
+      return;
+    }
     this.iniciarTurno();
     this.difundir({ t: "tiempo", jugador, estado: this.snapshot() });
   }
 
   private abandono(jugador: Jugador): void {
     if (this.fase !== "jugando") return;
-    this.reglas = bola8.forfeit(this.reglas, jugador);
+    this.reglas = this.juego.abandono(this.reglas, jugador);
     this.entradas.push({ tipo: "abandono", jugador });
     this.terminar();
     this.difundirEstado();
@@ -270,6 +283,7 @@ export class Sala {
   snapshot(): Snapshot {
     return {
       sala: this.id,
+      modo: this.modo,
       fase: this.fase,
       reglas: this.reglas,
       bolas: this.mundo.balls.map((b) => ({ id: b.id, x: b.x, y: b.y, onTable: b.onTable })),
@@ -284,8 +298,9 @@ export class Sala {
     return {
       formato: 1,
       motor: ENGINE_VERSION,
+      modo: this.modo,
       sala: this.id,
-      mesa: POOL_9FT.id,
+      mesa: this.juego.mesa.id,
       semilla: this.semilla,
       inicio: this.inicio,
       jugadores: this.sillas.map((s) => s?.nombre ?? ""),

@@ -1,15 +1,22 @@
 import {
-  POOL_9FT,
-  bola8,
+  MODOS,
+  SNOOKER_BAULK,
+  SNOOKER_D,
+  ballsOnTable,
   botMove,
   createRng,
   createWorld,
-  rack8,
+  esModo,
   simulateShot,
+  snooker,
   worldHash,
   type BallInit,
   type BotLevel,
   type EntradaRepeticion,
+  type EstadoReglas,
+  type Modo as ModoJuego,
+  type ModoId,
+  type Veredicto as VeredictoCompleto,
   type MensajeServidor,
   type Repeticion,
   type Rng,
@@ -21,7 +28,7 @@ import {
 import type { FederatedPointerEvent } from "pixi.js";
 import { trazarGuia } from "./guia.js";
 import { BOLAS_POOL } from "./marca.js";
-import { VistaMesa, type PuntoMesa } from "./mesa.js";
+import { VistaMesa, type OpcionesMesa, type PuntoMesa } from "./mesa.js";
 import {
   aceptarLegal,
   buscarRival,
@@ -53,7 +60,7 @@ import {
   type Idioma,
 } from "./i18n/index.js";
 
-type Modo = "bot" | "red" | "repeticion";
+type TipoPartida = "bot" | "red" | "repeticion";
 
 /** Puente con la app nativa (fase de apps): AdMob con verificación en el servidor. */
 /**
@@ -64,7 +71,16 @@ type Fase = "apuntando" | "animando" | "rival" | "esperando" | "fin";
 type Jugador = 0 | 1;
 
 /** Faltas en el idioma activo, separadas por comas. */
-const faltas = (fs: readonly bola8.Foul[]): string => fs.map((f) => msg().faltas[f]).join(", ");
+const faltas = (fs: readonly string[]): string =>
+  fs.map((f) => (msg().faltas as Record<string, string>)[f] ?? f).join(", ");
+
+/** Cómo se ve la mesa de cada modo. */
+function opcionesMesa(id: ModoId, m: ModoJuego): OpcionesMesa {
+  if (id === "snooker")
+    return { estilo: "snooker", d: { centro: { x: SNOOKER_BAULK, y: m.mesa.height / 2 }, radio: SNOOKER_D } };
+  if (id === "carambola" || id === "tresbandas") return { estilo: "carambola" };
+  return { estilo: "pool" };
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -106,14 +122,18 @@ function guardarNombre(n: string): void {
   }
 }
 
-type Veredicto = Pick<bola8.ShotVerdict, "fouls" | "keepsTurn" | "respot">;
+type Veredicto = Pick<VeredictoCompleto, "fouls" | "keepsTurn" | "respot">;
 
-/** Partida de bola 8: contra el bot, contra un amigo por enlace o en repetición. */
+/** Partida de cualquier modo: contra el bot, contra un amigo por enlace o en repetición. */
 export class Juego {
   private mundo!: World;
-  private estado!: bola8.Bola8State;
+  private estado!: EstadoReglas;
   private rng!: Rng;
-  private modo: Modo = "bot";
+  private modo: TipoPartida = "bot";
+  /** Modo de juego elegido en el selector (bola 8, snooker…). */
+  private elegido: ModoId = "bola8";
+  /** Modo de la partida en curso. */
+  private juegoId: ModoId = "bola8";
   private faseActual: Fase = "apuntando";
   private anuncios: Anuncios | null = null;
   private readonly musica = new Musica(() => (this.sonido.activo ? this.sonido.audio : null));
@@ -148,8 +168,7 @@ export class Juego {
   // Repetición local (contra el bot) o descargada del servidor.
   private inicio: BallInit[] = [];
   private entradas: EntradaRepeticion[] = [];
-  private repeticion: { rep: Repeticion; i: number; reglas: bola8.Bola8State; huellasOk: boolean } | null =
-    null;
+  private repeticion: { rep: Repeticion; i: number; reglas: EstadoReglas; huellasOk: boolean } | null = null;
 
   constructor(
     private readonly vista: VistaMesa,
@@ -194,8 +213,30 @@ export class Juego {
     else this.nuevaContraBot();
   }
 
+  private get juego(): ModoJuego {
+    return MODOS[this.juegoId];
+  }
+
+  /** Cambia el modo de la partida en curso: mesa, bolas y reglas. */
+  private ponerModo(id: ModoId): void {
+    this.juegoId = id;
+    this.vista.cambiarMesa(this.juego.mesa, opcionesMesa(id, this.juego));
+  }
+
+  /** La bola con la que tira el jugador en turno (en carambola, cada uno la suya). */
   private get blanca() {
-    return this.mundo.balls.find((b) => b.id === 0)!;
+    const id = this.estado ? this.juego.bolaJugador(this.estado) : 0;
+    return this.mundo.balls.find((b) => b.id === id)!;
+  }
+
+  private get hayQueCantar(): boolean {
+    return this.juego.cantar(this.estado, ballsOnTable(this.mundo));
+  }
+
+  /** Bola a la que hay que cantar tronera: la 8, o la más baja en bola 10. */
+  private get bolaCantada(): number {
+    if (this.juegoId === "bola8") return 8;
+    return this.juego.objetivos(this.estado, ballsOnTable(this.mundo))[0] ?? 10;
   }
 
   private get miTurno(): boolean {
@@ -213,17 +254,25 @@ export class Juego {
     this.nombres = [msg().comun.tu, msg().comun.bot];
     this.conectados = [true, true];
     this.rng = createRng(semilla());
-    this.inicio = rack8(POOL_9FT, this.rng);
-    this.mundo = createWorld(POOL_9FT, this.inicio);
-    this.estado = bola8.newGame(0);
+    this.ponerModo(this.elegido);
+    this.inicio = this.juego.armar(this.rng);
+    this.mundo = createWorld(this.juego.mesa, this.inicio);
+    this.estado = this.juego.nuevo(0);
     this.entradas = [];
     this.fase = "apuntando";
     this.cantada = null;
     this.angulo = 0;
     this.turnoVence = null;
     this.mostrarRepeticion(false);
-    this.aviso(msg().juego.saque);
+    this.aviso(this.textoSaque());
     this.redibujar();
+  }
+
+  private textoSaque(): string {
+    const t = msg().juego;
+    if (this.juegoId === "snooker") return t.saqueSnooker;
+    if (this.juegoId === "carambola" || this.juegoId === "tresbandas") return t.saqueCarambola;
+    return t.saque;
   }
 
   private salirDeLaRed(): void {
@@ -237,7 +286,7 @@ export class Juego {
   /** Crea una sala, muestra el enlace para el amigo y se conecta. */
   async jugarConAmigo(nombre: string): Promise<void> {
     try {
-      const a = await crearSala(nombre);
+      const a = await crearSala(nombre, this.elegido);
       asientoGuardado.guardar(a);
       history.replaceState(null, "", `${location.pathname}?sala=${encodeURIComponent(a.sala)}`);
       this.conectarA(a);
@@ -317,6 +366,7 @@ export class Juego {
             terminar();
             this.aviso(motivo);
           },
+          this.elegido,
         );
         return () => {
           cancelar();
@@ -419,7 +469,8 @@ export class Juego {
 
   /** Toma el estado del servidor como verdad. */
   private cargar(e: Snapshot): void {
-    this.mundo = createWorld(POOL_9FT, e.bolas);
+    if (e.modo !== this.juegoId) this.ponerModo(esModo(e.modo) ? e.modo : "bola8");
+    this.mundo = createWorld(this.juego.mesa, e.bolas);
     for (const b of this.mundo.balls) b.onTable = e.bolas.find((x) => x.id === b.id)!.onTable;
     this.mundo.step = e.paso;
     this.estado = e.reglas;
@@ -452,7 +503,7 @@ export class Juego {
       const t = msg().juego;
       const partes = [
         this.estado.ballInHand !== "no" ? t.bolaEnMano : "",
-        bola8.needsCall(this.estado, bola8.ballsOnTable(this.mundo)) ? t.cantaOcho : "",
+        this.hayQueCantar ? (this.juegoId === "bola8" ? t.cantaOcho : t.cantaTronera(this.bolaCantada)) : "",
       ].filter(Boolean);
       return partes.length ? partes.join(" ") : t.tuTurno;
     }
@@ -466,12 +517,12 @@ export class Juego {
     if (!this.miTurno) return;
     const p = this.vista.aMesa(e);
     const c = this.blanca;
-    const R = POOL_9FT.ballRadius;
+    const R = this.juego.mesa.ballRadius;
     if (this.estado.ballInHand !== "no" && (p.x - c.x) ** 2 + (p.y - c.y) ** 2 < (R * 2.5) ** 2) {
       this.moviendoBlanca = true;
       return;
     }
-    if (bola8.needsCall(this.estado, bola8.ballsOnTable(this.mundo))) {
+    if (this.hayQueCantar) {
       const t = this.vista.troneraCerca(p);
       if (t !== null) {
         this.cantada = t;
@@ -487,8 +538,8 @@ export class Juego {
     if (!this.miTurno) return;
     const p = this.vista.aMesa(e);
     if (this.moviendoBlanca) {
-      if (bola8.canPlaceCueBall(this.mundo, this.estado.ballInHand, p.x, p.y))
-        bola8.placeCueBall(this.mundo, this.estado.ballInHand, p.x, p.y);
+      if (this.juego.puedeDejar(this.mundo, this.estado, p.x, p.y))
+        this.juego.dejar(this.mundo, this.estado, p.x, p.y);
       this.redibujar();
       return;
     }
@@ -617,6 +668,18 @@ export class Juego {
     const inc = $<HTMLInputElement>("inclinacion");
     inc.addEventListener("input", () => (this.inclinacion = Number(inc.value)));
 
+    const modoJuego = $<HTMLSelectElement>("modo-juego");
+    const guardado = leerPreferencia("tacazo.modo");
+    if (esModo(guardado)) this.elegido = guardado;
+    modoJuego.value = this.elegido;
+    modoJuego.addEventListener("change", () => {
+      if (!esModo(modoJuego.value)) return;
+      this.elegido = modoJuego.value;
+      guardarPreferencia("tacazo.modo", this.elegido);
+      // Contra el bot, cambiar de modo empieza otra partida; en red, vale para la siguiente.
+      if (this.modo !== "red") this.nuevaContraBot();
+    });
+
     const nivel = $<HTMLSelectElement>("nivel");
     nivel.addEventListener("change", () => (this.nivel = nivel.value as BotLevel));
     $("nueva").addEventListener("click", () => this.nuevaContraBot());
@@ -696,10 +759,10 @@ export class Juego {
     window.addEventListener("keydown", (e) => {
       const etiqueta = (e.target as HTMLElement).tagName;
       if (!this.miTurno || etiqueta === "INPUT" || etiqueta === "SELECT") return;
-      // Teclas 1 a 6: cantar tronera de la 8 sin ratón.
+      // Teclas 1 a 6: cantar tronera sin ratón.
       const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= POOL_9FT.pockets.length) {
-        if (!bola8.needsCall(this.estado, bola8.ballsOnTable(this.mundo))) return;
+      if (Number.isInteger(n) && n >= 1 && n <= this.juego.mesa.pockets.length) {
+        if (!this.hayQueCantar) return;
         this.cantada = n - 1;
         this.aviso(msg().juego.cantada);
         this.redibujar();
@@ -838,9 +901,9 @@ export class Juego {
   // ---------- Tiros ----------
 
   private tirar(potencia: number): void {
-    const on = bola8.ballsOnTable(this.mundo);
-    if (bola8.needsCall(this.estado, on) && this.cantada === null) {
-      this.aviso(msg().juego.cantaOchoTocar);
+    if (this.hayQueCantar && this.cantada === null) {
+      const t = msg().juego;
+      this.aviso(this.juegoId === "bola8" ? t.cantaOchoTocar : t.cantaTroneraTocar(this.bolaCantada));
       return;
     }
     const shot: Shot = {
@@ -873,11 +936,15 @@ export class Juego {
   }
 
   /** Tiro contra el bot: se simula y se juzga aquí mismo. */
-  private tiroLocal(shot: Shot, call: bola8.ShotCall, blanca: { x: number; y: number } | null): void {
+  private tiroLocal(
+    shot: Shot,
+    call: { readonly pocket?: number },
+    blanca: { x: number; y: number } | null,
+  ): void {
     const jugador = this.estado.turn;
-    const antes = bola8.ballsOnTable(this.mundo);
+    const antes = ballsOnTable(this.mundo);
     const events = this.animar(shot, () => {
-      const v = bola8.judgeShot(this.estado, antes, events, call);
+      const v = this.juego.juzgar(this.estado, antes, events, call.pocket ?? null);
       this.entradas.push({
         tipo: "tiro",
         jugador,
@@ -887,7 +954,7 @@ export class Juego {
         blanca,
         hash: worldHash(this.mundo),
       });
-      for (const id of v.respot) bola8.spotBall(this.mundo, id);
+      for (const id of v.respot) this.juego.reponer(this.mundo, id);
       this.despues(v, v.state, jugador);
     });
   }
@@ -915,7 +982,7 @@ export class Juego {
     const primerPaso = this.mundo.step;
     const blanca = { x: this.blanca.x, y: this.blanca.y };
     const grab = new Grabacion(this.mundo);
-    const res = simulateShot(this.mundo, shot, (w) => grab.grabar(w));
+    const res = simulateShot(this.mundo, shot, (w) => grab.grabar(w), this.juego.bolaJugador(this.estado));
     this.grabacion = grab;
     this.eventos = eventosEnTiempo(res.events, primerPaso - 1);
     this.reloj = 0;
@@ -940,22 +1007,24 @@ export class Juego {
     return j === this.yo ? msg().comun.tu : this.nombres[j];
   }
 
-  private mensajeVeredicto(v: Veredicto, nuevo: bola8.Bola8State, quien: Jugador): void {
+  private mensajeVeredicto(v: Veredicto, nuevo: EstadoReglas, quien: Jugador): void {
     const t = msg().juego;
     const partes: string[] = [];
     if (v.fouls.length) {
       this.sonido.falta();
       partes.push(t.falta(faltas(v.fouls)));
     }
-    if (v.respot.includes(8)) partes.push(t.ochoAlPunto);
+    if (this.juegoId === "bola8" && v.respot.includes(8)) partes.push(t.ochoAlPunto);
+    else if (this.juegoId !== "snooker") for (const id of v.respot) partes.push(t.bolaAlPunto(id));
     if (nuevo.phase === "terminada") return;
     if (nuevo.turn === this.yo) this.sonido.turno();
+    const turno = this.textoTurno();
     if (!partes.length && v.keepsTurn && quien === this.yo) partes.push(t.sigues);
-    partes.push(this.textoTurno());
+    if (!(partes.includes(t.sigues) && turno === t.tuTurno)) partes.push(turno);
     this.aviso(partes.join(" "));
   }
 
-  private despues(v: bola8.ShotVerdict, nuevo: bola8.Bola8State, quien: Jugador): void {
+  private despues(v: Veredicto, nuevo: EstadoReglas, quien: Jugador): void {
     this.estado = nuevo;
     this.cantada = null;
     if (nuevo.phase === "terminada") {
@@ -974,7 +1043,7 @@ export class Juego {
     this.redibujar();
   }
 
-  private anunciarFin(r: bola8.Bola8State, quien: Jugador | null): void {
+  private anunciarFin(r: EstadoReglas, quien: Jugador | null): void {
     this.cantada = null;
     this.turnoVence = null;
     const gane = r.winner === this.yo;
@@ -984,25 +1053,26 @@ export class Juego {
     const t = msg().juego;
     const culpa =
       r.loss && perdedor !== null
-        ? ` ${t.culpa(this.nombreDe(quien ?? perdedor), msg().derrotas[r.loss])}`
+        ? ` ${t.culpa(this.nombreDe(quien ?? perdedor), (msg().derrotas as Record<string, string>)[r.loss] ?? r.loss)}`
         : "";
     const quienGana = gane ? t.ganaste : t.gano(r.winner === null ? null : this.nombres[r.winner]);
     this.aviso(`${quienGana}${culpa}`);
     this.mostrarRepeticion(true);
   }
 
-  /** Si la blanca cayó, la deja en un sitio válido para que se pueda mover. */
+  /** Si la blanca cayó o quedó donde no vale, la deja en un sitio válido para que se pueda mover. */
   private dejarBlanca(): void {
     const c = this.blanca;
+    const j = this.juego;
+    if (c.onTable && j.puedeDejar(this.mundo, this.estado, c.x, c.y)) return;
+    const { headStringX, height, width } = j.mesa;
     const hand = this.estado.ballInHand;
-    if (c.onTable && bola8.canPlaceCueBall(this.mundo, hand, c.x, c.y)) return;
-    const { headStringX, height, width } = POOL_9FT;
     for (let i = 0; i < 400; i++) {
       const x =
         hand === "cabecera" ? headStringX * (0.5 + 0.45 * Math.sin(i)) : width * ((i % 20) / 20 + 0.02);
       const y = height * (0.5 + 0.4 * Math.cos(i * 1.7));
-      if (bola8.canPlaceCueBall(this.mundo, hand, x, y)) {
-        bola8.placeCueBall(this.mundo, hand, x, y);
+      if (j.puedeDejar(this.mundo, this.estado, x, y)) {
+        j.dejar(this.mundo, this.estado, x, y);
         return;
       }
     }
@@ -1010,8 +1080,8 @@ export class Juego {
 
   private turnoBot(): void {
     if (this.fase !== "rival" || this.modo !== "bot") return;
-    const m = botMove(this.mundo, this.estado, this.nivel, this.rng);
-    if (m.place) bola8.placeCueBall(this.mundo, this.estado.ballInHand, m.place.x, m.place.y);
+    const m = botMove(this.mundo, this.estado, this.nivel, this.rng, this.juego);
+    if (m.place) this.juego.dejar(this.mundo, this.estado, m.place.x, m.place.y);
     this.angulo = m.shot.angle;
     this.cantada = m.call.pocket ?? null;
     this.redibujar(true);
@@ -1036,8 +1106,9 @@ export class Juego {
       rep = {
         formato: 1,
         motor: 0,
+        modo: this.juegoId,
         sala: "local",
-        mesa: POOL_9FT.id,
+        mesa: this.juego.mesa.id,
         semilla: 0,
         inicio: this.inicio,
         jugadores: [...this.nombres],
@@ -1050,8 +1121,9 @@ export class Juego {
     this.modo = "repeticion";
     this.yo = 0;
     this.nombres = [rep.jugadores[0] || msg().comun.jugador(1), rep.jugadores[1] || msg().comun.jugador(2)];
-    this.mundo = createWorld(POOL_9FT, rep.inicio);
-    this.estado = bola8.newGame(0);
+    this.ponerModo(rep.modo ?? "bola8");
+    this.mundo = createWorld(this.juego.mesa, rep.inicio);
+    this.estado = this.juego.nuevo(0);
     this.repeticion = { rep, i: 0, reglas: this.estado, huellasOk: true };
     this.turnoVence = null;
     this.mostrarRepeticion(false);
@@ -1073,23 +1145,25 @@ export class Juego {
     }
     if (e.tipo !== "tiro") {
       this.estado =
-        e.tipo === "tiempo" ? bola8.timeoutFoul(this.estado) : bola8.forfeit(this.estado, e.jugador);
+        e.tipo === "tiempo"
+          ? this.juego.tiempo(this.estado, ballsOnTable(this.mundo))
+          : this.juego.abandono(this.estado, e.jugador);
       const nombre = this.nombres[e.jugador];
       this.aviso(e.tipo === "tiempo" ? msg().repeticion.tiempo(nombre) : msg().repeticion.abandono(nombre));
       this.redibujar();
       setTimeout(() => this.siguienteDeRepeticion(), 1200);
       return;
     }
-    if (e.blanca) bola8.placeCueBall(this.mundo, this.estado.ballInHand, e.blanca.x, e.blanca.y);
+    if (e.blanca) this.juego.dejar(this.mundo, this.estado, e.blanca.x, e.blanca.y);
     this.angulo = e.tiro.angle;
     this.fase = "rival";
     this.redibujar(true);
     setTimeout(() => {
-      const antes = bola8.ballsOnTable(this.mundo);
+      const antes = ballsOnTable(this.mundo);
       const events = this.animar(e.tiro, () => {
         if (worldHash(this.mundo) !== e.hash) r.huellasOk = false;
-        const v = bola8.judgeShot(this.estado, antes, events, e.cantar === null ? {} : { pocket: e.cantar });
-        for (const id of v.respot) bola8.spotBall(this.mundo, id);
+        const v = this.juego.juzgar(this.estado, antes, events, e.cantar);
+        for (const id of v.respot) this.juego.reponer(this.mundo, id);
         this.estado = v.state;
         this.fase = "rival";
         this.aviso(msg().repeticion.tiro(this.nombres[e.jugador], v.fouls.length ? faltas(v.fouls) : null));
@@ -1139,16 +1213,19 @@ export class Juego {
     this.vista.ponerBolas(this.mundo.balls);
     const c = this.blanca;
     const apuntando = this.miTurno || verRival;
-    const visibles = this.mundo.balls.filter((b) => b.onTable && b.id !== 0);
-    this.vista.dibujarGuia(c, apuntando && c.onTable ? trazarGuia(POOL_9FT, c, this.angulo, visibles) : null);
+    const visibles = this.mundo.balls.filter((b) => b.onTable && b.id !== c.id);
+    this.vista.dibujarGuia(
+      c,
+      apuntando && c.onTable ? trazarGuia(this.juego.mesa, c, this.angulo, visibles) : null,
+    );
     this.vista.dibujarTaco(apuntando && c.onTable ? c : null, this.angulo, this.potencia);
-    const on = bola8.ballsOnTable(this.mundo);
+    const on = ballsOnTable(this.mundo);
     const mano = this.miTurno && this.estado.ballInHand !== "no";
     this.vista.dibujarMarcas({
       zonaCabecera: mano && this.estado.ballInHand === "cabecera",
       blanca: mano ? c : null,
       blancaValida: mano ? true : null,
-      troneras: this.miTurno && bola8.needsCall(this.estado, on),
+      troneras: this.miTurno && this.hayQueCantar,
       cantada: this.cantada,
     });
     this.marcador(on);
@@ -1161,9 +1238,15 @@ export class Juego {
       el.classList.toggle("caido", !this.conectados[p]);
       $(`j${p}-nombre`).textContent =
         this.modo === "red" && p === this.yo ? msg().comun.tuMarca(this.nombres[p]) : this.nombres[p];
-      const g = this.estado.groups[p];
       const bolas = $(`j${p}-bolas`);
       bolas.replaceChildren();
+      const t = msg().marcador;
+      const grupo = $(`j${p}-grupo`);
+      if (this.juegoId !== "bola8") {
+        grupo.textContent = this.textoMarcador(p, on);
+        continue;
+      }
+      const g = this.estado.groups?.[p] ?? null;
       const ids = g === null ? [] : g === "lisas" ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
       for (const id of ids) {
         const s = document.createElement("span");
@@ -1173,9 +1256,36 @@ export class Juego {
         s.textContent = String(id);
         bolas.appendChild(s);
       }
-      const t = msg().marcador;
-      $(`j${p}-grupo`).textContent = g === null ? t.abierta : g === "lisas" ? t.lisas : t.rayadas;
+      grupo.textContent = g === null ? t.abierta : g === "lisas" ? t.lisas : t.rayadas;
     }
+  }
+
+  /** Texto del marcador en los modos sin grupos: puntos, entradas o bola a tocar. */
+  private textoMarcador(p: Jugador, on: readonly number[]): string {
+    const t = msg().marcador;
+    const s = this.estado;
+    const turno = s.turn === p && s.phase !== "terminada";
+    if (this.juegoId === "carambola" || this.juegoId === "tresbandas") {
+      const base = t.puntos(s.puntos?.[p] ?? 0, s.entradas?.[p] ?? 0);
+      return turno && (s.serie ?? 0) > 1 ? `${base} · ${t.serie(s.serie ?? 0)}` : base;
+    }
+    if (this.juegoId === "snooker") {
+      const base = t.pts(s.puntos?.[p] ?? 0);
+      if (!turno) return base;
+      const o = s.objetivo;
+      const que =
+        o === "roja"
+          ? t.roja
+          : o === "color"
+            ? t.color
+            : o === undefined
+              ? ""
+              : `${t.color} ${snooker.valor(o)}`;
+      return que ? `${base} · ${que}` : base;
+    }
+    // Bola 9 y 10: a quien le toca, la bola más baja.
+    const baja = this.juego.objetivos(s, on)[0];
+    return turno && baja !== undefined ? t.toca(baja) : "";
   }
 
   private aviso(texto: string): void {

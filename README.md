@@ -52,8 +52,8 @@ de otros juegos; las reglas del billar son de dominio público.
 | Competitivo | Cuentas, matchmaking, ranking Glicko-2, anti-trampas | 3 |
 | Economía gratis | Monedas que se ganan jugando, salas por nivel, anuncios discretos y anuncio con premio | 4 |
 | Lanzamiento | Web, Play Store y App Store, versión 1.0.0 | 6 |
-| Más pool | Bola 9, bola 10, torneos, temporadas, clubes | 7 |
-| Nuevas mesas | Carambola libre, a una banda y 3 bandas; snooker | 8 |
+| Más pool | Bola 9 y bola 10 (listas); torneos, temporadas, clubes | 7 |
+| Nuevas mesas | Carambola libre y a 3 bandas, snooker (listas) | 8 |
 | Más adelante | Vista 3D, salto y massé; tienda con dinero real | 9 y 10 |
 
 ## Tecnologías
