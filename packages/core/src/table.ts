@@ -139,6 +139,78 @@ export const POOL_9FT: TableSpec = pocketTable({
   cloth: POOL_CLOTH,
 });
 
+/** Paño de carambola: más rápido y gomas más vivas (tiros de varias bandas). */
+export const CAROM_CLOTH: ClothSpec = {
+  slideFriction: 0.2,
+  rollFriction: 0.008,
+  spinDecel: 8,
+  ballRestitution: 0.94,
+  ballFriction: 0.06,
+  cushionRestitution: 0.82,
+  cushionFriction: 0.18,
+  maxSpeed: 8.5,
+};
+
+/** Paño de snooker: pelo más largo, la bola frena un poco antes. */
+export const SNOOKER_CLOTH: ClothSpec = {
+  slideFriction: 0.2,
+  rollFriction: 0.011,
+  spinDecel: 10,
+  ballRestitution: 0.95,
+  ballFriction: 0.06,
+  cushionRestitution: 0.72,
+  cushionFriction: 0.2,
+  maxSpeed: 8,
+};
+
+/**
+ * Mesa de carambola de 2,84 × 1,42 m (área de juego), sin troneras, bolas de
+ * 61,5 mm. La cabecera es el punto de salida de la bola rival.
+ */
+export const CAROM_284: TableSpec = (() => {
+  const W = 2.84;
+  const H = 1.42;
+  const s = (ax: number, ay: number, bx: number, by: number): Segment => ({ a: vec(ax, ay), b: vec(bx, by) });
+  return {
+    id: "carambola-284",
+    width: W,
+    height: H,
+    ballRadius: 0.0615 / 2,
+    pockets: [],
+    cushions: [s(0, 0, W, 0), s(W, 0, W, H), s(W, H, 0, H), s(0, H, 0, 0)],
+    headStringX: W / 4,
+    footSpot: vec((3 * W) / 4, H / 2),
+    cloth: CAROM_CLOTH,
+  };
+})();
+
+/** Línea de cabecera (baulk) y radio de la D del snooker, en metros. */
+export const SNOOKER_BAULK = 0.737;
+export const SNOOKER_D = 0.292;
+
+/** Mesa de snooker de 12 pies (área de juego 3,569 × 1,778 m), bolas de 52,5 mm. */
+export const SNOOKER_12FT: TableSpec = {
+  ...pocketTable({
+    id: "snooker-12ft",
+    width: 3.569,
+    height: 1.778,
+    ballRadius: 0.0525 / 2,
+    cornerMouth: 0.08,
+    sideMouth: 0.058,
+    cloth: SNOOKER_CLOTH,
+  }),
+  headStringX: SNOOKER_BAULK,
+  // Punto de la rosa: a medio camino entre el centro y la banda de arriba.
+  footSpot: vec((3 * 3.569) / 4, 1.778 / 2),
+};
+
+/** Todas las mesas que conoce el motor, por id. */
+export const MESAS: Readonly<Record<string, TableSpec>> = {
+  [POOL_9FT.id]: POOL_9FT,
+  [CAROM_284.id]: CAROM_284,
+  [SNOOKER_12FT.id]: SNOOKER_12FT,
+};
+
 export interface TableProblem {
   readonly field: string;
   readonly message: string;

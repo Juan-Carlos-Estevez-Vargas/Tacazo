@@ -3,7 +3,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import {
   ENGINE_VERSION,
   MAX_MENSAJE,
+  MODOS_JUEGO,
   PROTOCOLO,
+  esModo,
   leerMensajeCliente,
   type MensajeServidor,
 } from "@tacazo/core";
@@ -39,7 +41,7 @@ const emparejado = (e: Extract<EstadoCola, { tipo: "emparejado" }>) => ({
 });
 
 /** Modos y salas con cola clasificatoria. Cada sala cobra su entrada en monedas. */
-export const MODOS_COLA = ["bola8"] as const;
+export const MODOS_COLA = MODOS_JUEGO;
 export const SALAS_COLA = ["barrio", "club", "campeonato"] as const;
 /** Quien deja de preguntar por su búsqueda durante este tiempo sale de la cola. */
 export const COLA_SIN_VER_MS = 10_000;
@@ -343,12 +345,12 @@ export class ServidorPartidas {
       if (!cb.cancelado) volver(b, cb);
       return;
     }
-    const sala = new Sala(id, randomInt(0, 2 ** 32), this.reloj);
+    const m = MODOS_COLA.find((x) => x === modo)!;
+    const sala = new Sala(id, randomInt(0, 2 ** 32), this.reloj, m);
     // Saca primero quien más esperó (a).
     sala.sentar(0, ca.antes.nombre);
     sala.sentar(1, cb.antes.nombre);
     this.salas.set(id, sala);
-    const m = MODOS_COLA.find((x) => x === modo)!;
     this.clasificatorias.set(id, { modo: m, a: a.id, b: b.id, sala: nivel });
     sala.alTerminar = (s) => this.guardarClasificatoria(s);
     this.enCola.set(a.id, {
@@ -459,7 +461,8 @@ export class ServidorPartidas {
           return this.responder(req, res, 429, { error: "Demasiadas salas; espera un minuto" });
         const cuerpo = (await leerCuerpo(req)) as Record<string, unknown>;
         const id = randomBytes(9).toString("base64url");
-        const sala = new Sala(id, randomInt(0, 2 ** 32), this.reloj);
+        const modo = esModo(cuerpo.modo) ? cuerpo.modo : "bola8";
+        const sala = new Sala(id, randomInt(0, 2 ** 32), this.reloj, modo);
         const nombre = limpiarNombre(cuerpo.nombre);
         sala.sentar(0, nombre);
         this.salas.set(id, sala);

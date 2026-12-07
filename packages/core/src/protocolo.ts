@@ -1,5 +1,6 @@
-import type { Bola8State, ShotVerdict } from "./reglas/bola8.js";
+import type { EstadoReglas, ModoId } from "./modos.js";
 import type { Shot } from "./physics.js";
+import type { Veredicto } from "./reglas/comun.js";
 
 /**
  * Protocolo entre cliente y servidor de partidas. Lo comparten los dos para
@@ -8,7 +9,7 @@ import type { Shot } from "./physics.js";
  */
 
 /** Versión del protocolo; el saludo la compara. */
-export const PROTOCOLO = 1;
+export const PROTOCOLO = 2;
 /** Tamaño máximo de un mensaje del cliente, en bytes. */
 export const MAX_MENSAJE = 4096;
 
@@ -21,8 +22,9 @@ export interface BolaSnapshot {
 
 export interface Snapshot {
   readonly sala: string;
+  readonly modo: ModoId;
   readonly fase: "esperando" | "jugando" | "terminada";
-  readonly reglas: Bola8State;
+  readonly reglas: EstadoReglas;
   readonly bolas: readonly BolaSnapshot[];
   /** Paso de la física, para que la huella del cliente coincida. */
   readonly paso: number;
@@ -55,7 +57,7 @@ export type MensajeServidor =
       readonly tiro: Shot;
       readonly cantar: number | null;
       readonly blanca: { readonly x: number; readonly y: number } | null;
-      readonly veredicto: Pick<ShotVerdict, "fouls" | "keepsTurn" | "respot" | "pocketed">;
+      readonly veredicto: Pick<Veredicto, "fouls" | "keepsTurn" | "respot" | "pocketed">;
       readonly hash: string;
       readonly estado: Snapshot;
     }

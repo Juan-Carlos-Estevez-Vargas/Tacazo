@@ -1,5 +1,6 @@
 import {
-  POOL_9FT,
+  MODOS,
+  MODOS_JUEGO,
   botMove,
   createRng,
   createWorld,
@@ -51,9 +52,9 @@ class ConexionFalsa implements Conexion {
 
 const tiro = (s: Partial<Shot> = {}): Shot => ({ angle: 0, power: 1, side: 0, top: 0, elevation: 0, ...s });
 
-function preparar() {
+function preparar(modo: (typeof MODOS_JUEGO)[number] = "bola8") {
   const reloj = new RelojFalso();
-  const sala = new Sala("abc", 7, reloj);
+  const sala = new Sala("abc", 7, reloj, modo);
   sala.sentar(0, "Ana");
   sala.sentar(1, "Beto");
   const a = new ConexionFalsa();
@@ -97,7 +98,7 @@ describe("sala", () => {
     sala.recibir(0, { t: "tirar", seq: 1, tiro: tiro({ side: 0.2 }) }, a);
     const r = a.ultimo("resultado")!;
     const { simulateShot, worldHash } = await import("@tacazo/core");
-    const w = createWorld(POOL_9FT, antes.bolas);
+    const w = createWorld(MODOS.bola8.mesa, antes.bolas);
     w.step = antes.paso;
     simulateShot(w, r.tiro);
     expect(worldHash(w)).toBe(r.hash);
@@ -190,40 +191,47 @@ describe("sala", () => {
     expect(sala.snapshot().jugadores[0]!.conectado).toBe(true);
   });
 
-  it("una partida entera entre bots se puede repetir con las mismas huellas", () => {
-    const { reloj, sala, a, b } = preparar();
-    const rng = createRng(3);
-    const seq = [0, 0];
-    let estado: Snapshot = a.ultimo("estado")!.estado;
-    for (let n = 0; n < 150 && estado.fase === "jugando"; n++) {
-      const yo = estado.reglas.turn;
-      const w = createWorld(POOL_9FT, estado.bolas);
-      for (const bo of w.balls) bo.onTable = estado.bolas.find((x) => x.id === bo.id)!.onTable;
-      const mov = botMove(w, estado.reglas, "medio", rng);
-      seq[yo]!++;
-      sala.recibir(
-        yo,
-        {
-          t: "tirar",
-          seq: seq[yo]!,
-          tiro: mov.shot,
-          ...(mov.call.pocket === undefined ? {} : { cantar: mov.call.pocket }),
-          ...(mov.place ? { blanca: mov.place } : {}),
-        },
-        yo === 0 ? a : b,
-      );
-      const r = (yo === 0 ? a : b).recibidos.at(-1)!;
-      expect(r.t, JSON.stringify(r)).toBe("resultado");
-      estado = (r as Extract<MensajeServidor, { t: "resultado" }>).estado;
-      reloj.avanzar(1000);
-    }
-    expect(estado.fase).toBe("terminada");
-    const rep = JSON.parse(JSON.stringify(sala.repeticion()));
-    expect(verificarRepeticion(rep)).toEqual({ ok: true, fallos: [] });
-    // Una repetición alterada no pasa.
-    const mala = structuredClone(rep);
-    const t = mala.entradas.find((e: { tipo: string }) => e.tipo === "tiro");
-    t.tiro.power = t.tiro.power * 0.9;
-    expect(verificarRepeticion(mala).ok).toBe(false);
-  }, 60_000);
+  it.each(MODOS_JUEGO)(
+    "%s: una partida entre bots se puede repetir con las mismas huellas",
+    (modo) => {
+      const { reloj, sala, a, b } = preparar(modo);
+      const m = MODOS[modo];
+      const pool = m.mesa.pockets.length > 0 && modo !== "snooker";
+      const rng = createRng(3);
+      const seq = [0, 0];
+      let estado: Snapshot = a.ultimo("estado")!.estado;
+      expect(estado.modo).toBe(modo);
+      for (let n = 0; n < (pool ? 150 : 40) && estado.fase === "jugando"; n++) {
+        const yo = estado.reglas.turn;
+        const w = createWorld(m.mesa, estado.bolas);
+        for (const bo of w.balls) bo.onTable = estado.bolas.find((x) => x.id === bo.id)!.onTable;
+        const mov = botMove(w, estado.reglas, pool ? "medio" : "facil", rng, m);
+        seq[yo]!++;
+        sala.recibir(
+          yo,
+          {
+            t: "tirar",
+            seq: seq[yo]!,
+            tiro: mov.shot,
+            ...(mov.call.pocket === undefined ? {} : { cantar: mov.call.pocket }),
+            ...(mov.place ? { blanca: mov.place } : {}),
+          },
+          yo === 0 ? a : b,
+        );
+        const r = (yo === 0 ? a : b).recibidos.at(-1)!;
+        expect(r.t, JSON.stringify(r)).toBe("resultado");
+        estado = (r as Extract<MensajeServidor, { t: "resultado" }>).estado;
+        reloj.avanzar(1000);
+      }
+      if (pool) expect(estado.fase).toBe("terminada");
+      const rep = JSON.parse(JSON.stringify(sala.repeticion()));
+      expect(verificarRepeticion(rep)).toEqual({ ok: true, fallos: [] });
+      // Una repetición alterada no pasa.
+      const mala = structuredClone(rep);
+      const t = mala.entradas.find((e: { tipo: string }) => e.tipo === "tiro");
+      t.tiro.power = t.tiro.power * 0.9;
+      expect(verificarRepeticion(mala).ok).toBe(false);
+    },
+    60_000,
+  );
 });

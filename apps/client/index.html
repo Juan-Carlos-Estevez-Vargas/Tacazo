@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex" />
     <meta
       name="description"
-      content="Billar en línea gratis: bola 8 contra el bot, con amigos o en clasificatorias."
+      content="Billar en línea gratis: bola 8, bola 9, bola 10, carambola y snooker contra el bot, con amigos o en clasificatorias."
     />
     <title>Tacazo</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -572,6 +572,14 @@
           ><span data-t="html.inclinacion">Inclinación</span>
           <input id="inclinacion" type="range" min="0" max="70" value="0"
         /></label>
+        <select id="modo-juego" aria-label="Modo de juego" data-t-aria="html.modoJuego">
+          <option value="bola8" selected data-t="modos.bola8">Bola 8</option>
+          <option value="bola9" data-t="modos.bola9">Bola 9</option>
+          <option value="bola10" data-t="modos.bola10">Bola 10</option>
+          <option value="carambola" data-t="modos.carambola">Carambola libre</option>
+          <option value="tresbandas" data-t="modos.tresbandas">Tres bandas</option>
+          <option value="snooker" data-t="modos.snooker">Snooker</option>
+        </select>
         <select id="nivel" aria-label="Nivel del bot" data-t-aria="html.nivelBot">
           <option value="facil" data-t="html.botFacil">Bot fácil</option>
           <option value="medio" selected data-t="html.botMedio">Bot medio</option>

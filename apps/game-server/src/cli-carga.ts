@@ -11,9 +11,9 @@
 import { parseArgs } from "node:util";
 import {
   ENGINE_VERSION,
-  POOL_9FT,
+  MODOS,
   PROTOCOLO,
-  bola8,
+  ballsOnTable,
   createRng,
   createWorld,
   type MensajeServidor,
@@ -53,18 +53,19 @@ async function post(ruta: string, cuerpo: unknown): Promise<{ sala: string; juga
 
 /** Un tiro al azar pero válido para el estado: blanca en un sitio permitido y tronera si toca la 8. */
 function tiroAlAzar(e: Snapshot, rng: Rng, seq: number) {
-  const w = createWorld(POOL_9FT, e.bolas);
+  const m = MODOS[e.modo];
+  const w = createWorld(m.mesa, e.bolas);
   for (const b of w.balls) b.onTable = e.bolas.find((x) => x.id === b.id)!.onTable;
   const mano = e.reglas.ballInHand;
   let blanca: { x: number; y: number } | undefined;
   if (mano !== "no") {
     for (let i = 0; i < 200 && !blanca; i++) {
-      const x = POOL_9FT.width * rng.next();
-      const y = POOL_9FT.height * rng.next();
-      if (bola8.canPlaceCueBall(w, mano, x, y)) blanca = { x, y };
+      const x = m.mesa.width * rng.next();
+      const y = m.mesa.height * rng.next();
+      if (m.puedeDejar(w, e.reglas, x, y)) blanca = { x, y };
     }
   }
-  const necesitaCantar = bola8.needsCall(e.reglas, bola8.ballsOnTable(w));
+  const necesitaCantar = m.cantar(e.reglas, ballsOnTable(w));
   return {
     t: "tirar" as const,
     seq,
@@ -76,7 +77,7 @@ function tiroAlAzar(e: Snapshot, rng: Rng, seq: number) {
       elevation: 0,
     },
     ...(blanca ? { blanca } : {}),
-    ...(necesitaCantar ? { cantar: Math.floor(rng.next() * POOL_9FT.pockets.length) } : {}),
+    ...(necesitaCantar ? { cantar: Math.floor(rng.next() * m.mesa.pockets.length) } : {}),
   };
 }
 

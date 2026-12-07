@@ -109,13 +109,14 @@ export function validateShot(s: Shot): ShotProblem[] {
 }
 
 /**
- * Golpe del taco sobre la blanca (id 0). Calcula velocidad y giro a partir de
- * dónde toca el taco y con qué inclinación.
+ * Golpe del taco sobre la bola del jugador (la blanca, id 0, salvo en
+ * carambola). Calcula velocidad y giro a partir de dónde toca el taco y con
+ * qué inclinación.
  */
-export function strike(w: World, shot: Shot): void {
+export function strike(w: World, shot: Shot, cueId = 0): void {
   const problems = validateShot(shot);
   if (problems.length) throw new Error(`Tiro inválido: ${problems.map((x) => x.message).join("; ")}`);
-  const cue = w.balls.find((b) => b.id === 0 && b.onTable);
+  const cue = w.balls.find((b) => b.id === cueId && b.onTable);
   if (!cue) throw new Error("La blanca no está en la mesa");
   const R = w.table.ballRadius;
   const V = shot.power * w.table.cloth.maxSpeed;
@@ -534,10 +535,10 @@ export function runUntilRest(w: World, onStep?: (w: World) => void): ShotResult 
 }
 
 /** Golpea y simula hasta el reposo. */
-export function simulateShot(w: World, shot: Shot, onStep?: (w: World) => void): ShotResult {
+export function simulateShot(w: World, shot: Shot, onStep?: (w: World) => void, cueId = 0): ShotResult {
   const start = w.events.length;
   const first = w.step;
-  strike(w, shot);
+  strike(w, shot, cueId);
   runUntilRest(w, onStep);
   return { steps: w.step - first, events: w.events.slice(start) };
 }

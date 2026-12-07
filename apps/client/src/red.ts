@@ -25,7 +25,7 @@ async function pedir(ruta: string, cuerpo: unknown): Promise<Asiento> {
   return { sala: datos.sala, jugador: datos.jugador, token: datos.token };
 }
 
-export const crearSala = (nombre: string) => pedir("/salas", { nombre });
+export const crearSala = (nombre: string, modo = "bola8") => pedir("/salas", { nombre, modo });
 export const unirseSala = (sala: string, nombre: string) =>
   pedir(`/salas/${encodeURIComponent(sala)}/unirse`, { nombre });
 
