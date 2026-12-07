@@ -1,0 +1,21 @@
+{
+  "name": "@tacazo/movil",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Apps de Android e iOS con Capacitor; envuelven el cliente web compilado.",
+  "scripts": {
+    "sincronizar": "pnpm --filter @tacazo/client build && cap sync",
+    "android": "pnpm run sincronizar && cap open android",
+    "ios": "pnpm run sincronizar && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor-community/admob": "8.4.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

@@ -15,6 +15,10 @@
     <meta name="tacazo-servidor" content="" />
     <meta name="tacazo-api" content="" />
     <meta name="tacazo-turnstile" content="" />
+    <meta name="tacazo-adsense" content="" />
+    <meta name="tacazo-adsense-slot" content="" />
+    <meta name="tacazo-admob-premio-android" content="" />
+    <meta name="tacazo-admob-premio-ios" content="" />
     <style>
       :root {
         --pano: #0e5a45;
@@ -258,6 +262,16 @@
         width: 32px;
         padding: 0;
       }
+      .volumen {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--tenue);
+        font-size: 13px;
+      }
+      .volumen input {
+        width: 80px;
+      }
       .casilla-pie {
         color: var(--tenue);
       }
@@ -290,6 +304,32 @@
         gap: 12px;
         align-items: center;
         font-size: 13px;
+      }
+      .historial {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 40vh;
+        overflow-y: auto;
+      }
+      .fila-historial,
+      .reporte {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        border-bottom: 1px solid var(--borde);
+        padding-bottom: 6px;
+      }
+      .fila-historial textarea,
+      .reporte input {
+        flex: 1 1 100%;
+        font: inherit;
+        color: var(--marfil);
+        background: var(--noche);
+        border: 1px solid var(--borde);
+        border-radius: 8px;
+        padding: 8px;
       }
       .peligro:not(:disabled) {
         border-color: #ff8a8a;
@@ -541,6 +581,14 @@
         <button id="amigo" type="button" data-t="html.conAmigo">Jugar con un amigo</button>
         <button id="clasificatoria" type="button" data-t="html.clasificatoria">Clasificatoria</button>
         <button id="sonido" type="button" aria-pressed="false">Sonido: sí</button>
+        <label class="volumen"
+          ><span data-t="html.efectos">Efectos</span>
+          <input id="vol-efectos" type="range" min="0" max="100" step="5"
+        /></label>
+        <label class="volumen"
+          ><span data-t="html.musica">Música</span>
+          <input id="vol-musica" type="range" min="0" max="100" step="5"
+        /></label>
         <button id="privacidad" type="button" hidden data-t="html.privacidad">Privacidad</button>
         <label class="casilla-pie"
           ><input id="daltonico" type="checkbox" />
@@ -552,6 +600,7 @@
           <a href="legal/privacidad.html" target="_blank" rel="noopener" data-t="html.politicaPrivacidad"
             >Política de privacidad</a
           >
+          <button id="historial" type="button" hidden data-t="html.partidas">Partidas</button>
           <button id="mis-datos" type="button" hidden data-t="html.misDatos">Mis datos</button>
         </nav>
       </footer>
@@ -653,6 +702,23 @@
         <div class="acciones">
           <button value="cancelar" formnovalidate data-t="html.cancelar">Cancelar</button>
           <button id="legal-ok" value="ok" class="principal" disabled data-t="html.aceptar">Aceptar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="dialogo-historial" aria-labelledby="historial-titulo">
+      <form method="dialog">
+        <h2 id="historial-titulo" data-t="html.partidas">Partidas</h2>
+        <p class="nota" data-t="html.historialNota">
+          Si alguien hizo trampa o te faltó al respeto, repórtalo. Una persona revisa la repetición antes de
+          decidir.
+        </p>
+        <div id="historial-partidas" class="historial"></div>
+        <h2 data-t="html.sanciones">Sanciones</h2>
+        <div id="historial-sanciones" class="historial">
+          <p class="nota" data-t="html.sinSanciones">Ninguna.</p>
+        </div>
+        <div class="acciones">
+          <button value="cerrar" data-t="html.cerrar">Cerrar</button>
         </div>
       </form>
     </dialog>

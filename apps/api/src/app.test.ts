@@ -199,11 +199,19 @@ describe("ranking, reportes y apelaciones por HTTP", () => {
       });
       return r.id;
     });
+    // Cada uno ve la partida en su historial, con el rival correcto.
+    expect((await pedir("GET", "/yo/partidas", a.token)).json()).toEqual([
+      expect.objectContaining({ id: partida, rival: b.jugador, rivalNombre: "Gabi", gane: false }),
+    ]);
+    expect((await pedir("GET", "/yo/partidas", b.token)).json()).toEqual([
+      expect.objectContaining({ id: partida, rival: a.jugador, gane: true }),
+    ]);
     const cuerpo = { partida, reportado: b.jugador, motivo: "trampa", detalle: "Mete todo" };
     expect((await pedir("POST", "/reportes", a.token, cuerpo)).statusCode).toBe(201);
     expect((await pedir("POST", "/reportes", a.token, cuerpo)).statusCode).toBe(409);
     const ajeno = await invitado("Hugo");
     expect((await pedir("POST", "/reportes", ajeno.token, cuerpo)).statusCode).toBe(403);
+    expect((await pedir("GET", "/yo/partidas", ajeno.token)).json()).toEqual([]);
     expect((await pedir("GET", "/sanciones", a.token)).json()).toMatchObject({
       vigentes: { juega: true, clasifica: true },
       lista: [],

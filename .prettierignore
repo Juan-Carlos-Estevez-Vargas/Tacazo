@@ -6,3 +6,5 @@ coverage/
 *.md
 scripts/
 packages/core/test/tiros-dorados.json
+apps/movil/android/
+apps/movil/ios/

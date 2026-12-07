@@ -34,9 +34,12 @@ import {
   type Acepta,
   type Invitado,
 } from "./cuenta.js";
+import { prepararHistorial } from "./historial.js";
 import { pedirAceptacion, prepararMisDatos } from "./legal.js";
 import { Red, asientoGuardado, crearSala, unirseSala, urlServidor, type Asiento } from "./red.js";
 import { Grabacion, eventosEnTiempo } from "./reproduccion.js";
+import { Musica, volumenes } from "./musica.js";
+import type { TacazoNativo } from "./nativo.js";
 import { Sonido } from "./sonido.js";
 import { Anuncios } from "./anuncios.js";
 import {
@@ -53,10 +56,6 @@ import {
 type Modo = "bot" | "red" | "repeticion";
 
 /** Puente con la app nativa (fase de apps): AdMob con verificación en el servidor. */
-interface TacazoNativo {
-  /** Muestra un anuncio con premio para ese jugador; true si se vio completo. */
-  anuncioConPremio(jugador: string): Promise<boolean>;
-}
 /**
  * apuntando: me toca. animando: se ve un tiro. rival: le toca al otro.
  * esperando: espero al servidor o a que llegue el amigo. fin: terminó.
@@ -117,7 +116,9 @@ export class Juego {
   private modo: Modo = "bot";
   private faseActual: Fase = "apuntando";
   private anuncios: Anuncios | null = null;
+  private readonly musica = new Musica(() => (this.sonido.activo ? this.sonido.audio : null));
   private misDatos: { actualizar(): void } | null = null;
+  private historial: { actualizar(): void } | null = null;
   /** Ya se revisó en esta visita que aceptó las versiones vigentes. */
   private legalAlDia = false;
   private yo: Jugador = 0;
@@ -162,12 +163,21 @@ export class Juego {
   /** Cambia la fase; la tarjeta de anuncio solo puede verse con la partida terminada. */
   private set fase(f: Fase) {
     this.faseActual = f;
-    if (!this.cancelarBusqueda) this.anuncios?.ponerEn(f === "fin" ? "menu" : "mesa");
+    if (!this.cancelarBusqueda) {
+      this.anuncios?.ponerEn(f === "fin" ? "menu" : "mesa");
+      // Música solo en menús: al terminar la partida; en la mesa, silencio.
+      if (f === "fin") this.musica.tocar("madrugada");
+      else this.musica.parar();
+    }
   }
 
   iniciar(): void {
     this.anuncios = new Anuncios();
-    this.misDatos = prepararMisDatos(() => (this.legalAlDia = false));
+    this.historial = prepararHistorial();
+    this.misDatos = prepararMisDatos(() => {
+      this.legalAlDia = false;
+      this.historial?.actualizar();
+    });
     this.vista.alAjustar = () => this.redibujar();
     const stage = this.vista.app.stage;
     stage.on("pointerdown", (e) => this.alTocar(e));
@@ -256,6 +266,7 @@ export class Juego {
     const terminar = () => {
       this.cancelarBusqueda = null;
       panel.hidden = true;
+      if (this.fase !== "fin") this.musica.parar();
       this.anuncios?.ponerEn(this.fase === "fin" ? "menu" : "mesa");
     };
     try {
@@ -265,6 +276,7 @@ export class Juego {
       const yo = await invitado(nombre, acepta);
       panel.hidden = true;
       this.misDatos?.actualizar();
+      this.historial?.actualizar();
       // Si cambió una versión de los textos legales, se pide aceptar otra vez.
       if (acepta) this.legalAlDia = true;
       if (!this.legalAlDia && (await legalPendiente(yo))) {
@@ -277,8 +289,9 @@ export class Juego {
       if (sala === null || !this.cancelarBusqueda) return terminar();
       texto.textContent = msg().cola.entrando;
       panel.hidden = false;
-      // Mientras espera rival está en un menú: aquí sí puede ir la tarjeta.
+      // Mientras espera rival está en un menú: aquí sí puede ir la tarjeta y la música.
       this.anuncios?.ponerEn("menu");
+      this.musica.tocar("neon");
       const token = await sesionJuego(yo);
       if (!this.cancelarBusqueda) return;
       const inicio = performance.now();
@@ -621,9 +634,32 @@ export class Juego {
         void navigator.share({ title: "Tacazo", text: msg().juego.compartirTexto, url }).catch(() => {});
       else void navigator.clipboard?.writeText(url).then(() => this.aviso(msg().juego.enlaceCopiado));
     });
+    // Volúmenes separados de efectos y música, guardados en el navegador.
+    const vol = volumenes.leer();
+    this.sonido.volumen = vol.efectos;
+    this.musica.volumen = vol.musica;
+    const efectos = $<HTMLInputElement>("vol-efectos");
+    const musica = $<HTMLInputElement>("vol-musica");
+    efectos.value = String(Math.round(vol.efectos * 100));
+    musica.value = String(Math.round(vol.musica * 100));
+    const guardarVol = () => {
+      this.sonido.volumen = Number(efectos.value) / 100;
+      this.musica.volumen = Number(musica.value) / 100;
+      if (this.musica.volumen === 0) this.musica.parar(0.3);
+      volumenes.guardar({ efectos: this.sonido.volumen, musica: this.musica.volumen });
+    };
+    efectos.addEventListener("input", guardarVol);
+    musica.addEventListener("input", guardarVol);
+    // Probar la música al moverla, si estamos en un menú.
+    musica.addEventListener("change", () => {
+      this.sonido.despertar();
+      if (this.fase === "fin") this.musica.tocar("madrugada");
+    });
+
     const sonido = $<HTMLButtonElement>("sonido");
     sonido.addEventListener("click", () => {
       this.sonido.activo = !this.sonido.activo;
+      if (!this.sonido.activo) this.musica.parar(0.3);
       sonido.setAttribute("aria-pressed", String(!this.sonido.activo));
       sonido.textContent = msg().comun.sonido(this.sonido.activo);
     });

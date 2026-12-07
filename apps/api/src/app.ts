@@ -323,6 +323,25 @@ export async function crearApi(o: OpcionesApi): Promise<FastifyInstance> {
     return comoJugador(o.base, null, (c) => tablaGlobal(c, modo));
   });
 
+  /** Últimas partidas clasificatorias del jugador, con el rival, para reportar o compartir. */
+  app.get("/yo/partidas", async (req) => {
+    const j = await quien(req);
+    return comoJugador(o.base, j, async (c) => {
+      const { rows } = await c.query(
+        `SELECT p.id, p.modo, p.terminada,
+                CASE WHEN p.jugador_a = $1 THEN p.jugador_b ELSE p.jugador_a END AS rival,
+                r.nombre AS "rivalNombre",
+                CASE WHEN p.ganador IS NULL THEN NULL ELSE p.ganador = $1 END AS gane
+         FROM partidas p
+         JOIN jugadores r ON r.id = CASE WHEN p.jugador_a = $1 THEN p.jugador_b ELSE p.jugador_a END
+         WHERE p.jugador_a = $1 OR p.jugador_b = $1
+         ORDER BY p.terminada DESC LIMIT 20`,
+        [j],
+      );
+      return rows;
+    });
+  });
+
   app.post("/reportes", async (req, res) => {
     const j = await quien(req);
     const d = esquemas.reporte.parse(req.body);

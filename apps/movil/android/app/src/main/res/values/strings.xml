@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tacazo</string>
+    <string name="title_activity_main">Tacazo</string>
+    <string name="package_name">app.tacazo.juego</string>
+    <string name="custom_url_scheme">app.tacazo.juego</string>
+</resources>

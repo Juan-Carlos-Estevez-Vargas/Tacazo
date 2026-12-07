@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+.git
+apps/client
+apps/movil
+docs
+*.md
+.env
+.env.*

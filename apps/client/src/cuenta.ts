@@ -234,3 +234,55 @@ export function buscarRival(
     void pedir("DELETE").catch(() => {});
   };
 }
+
+export interface PartidaMia {
+  readonly id: string;
+  readonly modo: string;
+  readonly terminada: string;
+  readonly rival: string;
+  readonly rivalNombre: string;
+  readonly gane: boolean | null;
+}
+
+export async function misPartidas(i: Invitado): Promise<PartidaMia[]> {
+  return json<PartidaMia[]>(await fetch(`${urlApi()}/yo/partidas`, conSesion(i)));
+}
+
+export type MotivoReporte = "trampa" | "nombre" | "abandono" | "otro";
+
+export async function reportar(
+  i: Invitado,
+  p: PartidaMia,
+  motivo: MotivoReporte,
+  detalle: string,
+): Promise<void> {
+  const r = await fetch(`${urlApi()}/reportes`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${i.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ partida: p.id, reportado: p.rival, motivo, ...(detalle ? { detalle } : {}) }),
+  });
+  await json(r);
+}
+
+export interface Sancion {
+  readonly id: string;
+  readonly nivel: number;
+  readonly motivo: string;
+  readonly desde: string;
+  readonly hasta: string | null;
+  readonly apelacion_estado: "pendiente" | "aceptada" | "rechazada" | null;
+  readonly levantada: boolean;
+}
+
+export async function misSanciones(i: Invitado): Promise<Sancion[]> {
+  return (await json<{ lista: Sancion[] }>(await fetch(`${urlApi()}/sanciones`, conSesion(i)))).lista;
+}
+
+export async function apelarSancion(i: Invitado, id: string, texto: string): Promise<void> {
+  const r = await fetch(`${urlApi()}/sanciones/${encodeURIComponent(id)}/apelacion`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${i.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ texto }),
+  });
+  if (!r.ok) await json(r);
+}

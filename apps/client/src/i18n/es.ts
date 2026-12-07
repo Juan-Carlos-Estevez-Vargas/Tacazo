@@ -44,6 +44,13 @@ export const es = {
     segunIntereses: "Según mis intereses",
     anunciosGenerales: "Anuncios generales",
     mesa: "Mesa de billar",
+    partidas: "Partidas",
+    historialNota:
+      "Si alguien hizo trampa o te faltó al respeto, repórtalo. Una persona revisa la repetición antes de decidir.",
+    sanciones: "Sanciones",
+    sinSanciones: "Ninguna.",
+    efectos: "Efectos",
+    musica: "Música",
     legal: "Legal",
     terminos: "Términos",
     politicaPrivacidad: "Política de privacidad",
@@ -163,6 +170,33 @@ export const es = {
   datos: {
     borrado: "Tu jugador fue borrado. Gracias por jugar.",
     bajando: "Preparando el archivo…",
+  },
+  historial: {
+    cargando: "Cargando…",
+    sinPartidas: "Todavía no juegas clasificatorias.",
+    contra: (n: string) => `contra ${n}`,
+    gane: "ganaste",
+    perdi: "perdiste",
+    empate: "sin ganador",
+    reportar: "Reportar",
+    detalle: "Qué pasó (opcional)",
+    enviar: "Enviar",
+    reportado: "Gracias. Lo revisaremos.",
+    motivos: { trampa: "Trampa", nombre: "Nombre ofensivo", abandono: "Abandono", otro: "Otro" } as Record<
+      string,
+      string
+    >,
+    nivel: (n: string) => `Nivel ${n}`,
+    hasta: (f: string) => `(hasta ${f})`,
+    cerrada: "(jugador cerrado)",
+    levantada: "Levantada",
+    porQue: "Cuéntanos por qué no es justa (mínimo 10 caracteres)",
+    apelar: "Apelar",
+    estados: {
+      pendiente: "Apelación en revisión",
+      aceptada: "Apelación aceptada",
+      rechazada: "Apelación rechazada",
+    },
   },
   verificacion: {
     noCargar: "No se pudo cargar la verificación",

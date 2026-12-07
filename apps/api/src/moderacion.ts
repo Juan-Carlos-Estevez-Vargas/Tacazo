@@ -220,3 +220,36 @@ export async function trabajoNocturno(
   }
   return { revisados: porJugador.size, casos, fallidas };
 }
+
+export interface Pendientes {
+  readonly revisiones: readonly {
+    id: string;
+    jugador: string;
+    nombre: string;
+    origen: string;
+    puntaje: number;
+    partidas: number;
+    creada: string;
+  }[];
+  readonly apelaciones: readonly {
+    sancion: string;
+    jugador: string;
+    nivel: number;
+    motivo: string;
+    apelacion: string;
+  }[];
+}
+
+/** La cola de trabajo de moderación: casos abiertos y apelaciones sin responder, los más viejos primero. */
+export async function pendientes(c: Consulta): Promise<Pendientes> {
+  const { rows: revisiones } = await c.query<Pendientes["revisiones"][number]>(
+    `SELECT r.id, r.jugador, j.nombre, r.origen, r.puntaje, cardinality(r.partidas) AS partidas, r.creada::text AS creada
+     FROM revisiones r JOIN jugadores j ON j.id = r.jugador
+     WHERE r.estado = 'pendiente' ORDER BY r.creada`,
+  );
+  const { rows: apelaciones } = await c.query<Pendientes["apelaciones"][number]>(
+    `SELECT id AS sancion, jugador, nivel, motivo, apelacion FROM sanciones
+     WHERE apelacion_estado = 'pendiente' ORDER BY apelada`,
+  );
+  return { revisiones, apelaciones };
+}
