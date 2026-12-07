@@ -5,7 +5,7 @@
 #
 # Las variables (DATABASE_URL, TACAZO_SECRETO, …) llegan al arrancar, nunca
 # en la imagen. Ver docs/DESPLIEGUE.md.
-FROM node:22-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 RUN corepack enable
 WORKDIR /app
