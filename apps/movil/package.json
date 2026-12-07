@@ -16,6 +16,6 @@
     "@capacitor-community/admob": "8.4.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2"
+    "@capacitor/cli": "9.0.0"
   }
 }
