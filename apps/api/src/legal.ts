@@ -84,6 +84,13 @@ export function exportarDatos(base: Base, jugador: string, ahora: number) {
          FROM partidas WHERE jugador_a = $1 OR jugador_b = $1 ORDER BY terminada`,
       ),
       amistades: await una("SELECT * FROM amistades WHERE a = $1 OR b = $1"),
+      solicitudesAmistad: await una("SELECT * FROM solicitudes_amistad WHERE de = $1 OR para = $1"),
+      club: await una(
+        "SELECT c.nombre, c.codigo, m.unido, c.dueno = $1 AS dueno FROM club_miembros m JOIN clubes c ON c.id = m.club WHERE m.jugador = $1",
+      ),
+      temporadas: await una(
+        "SELECT temporada, modo, visible, partidas, puesto FROM ratings_temporada WHERE jugador = $1",
+      ),
       torneos: await una(
         `SELECT id, modo, formato, campeon = $1 AS campeon, subcampeon = $1 AS subcampeon, terminado
          FROM torneos WHERE $1 = ANY (jugadores) ORDER BY terminado`,
@@ -115,6 +122,10 @@ export function borrarJugador(base: Base, jugador: string): Promise<boolean> {
     await c.query("DELETE FROM ratings WHERE jugador = $1", [jugador]);
     await c.query("DELETE FROM amistades WHERE a = $1 OR b = $1", [jugador]);
     await c.query("DELETE FROM inventario WHERE jugador = $1", [jugador]);
+    await c.query("DELETE FROM solicitudes_amistad WHERE de = $1 OR para = $1", [jugador]);
+    await c.query("DELETE FROM club_miembros WHERE jugador = $1", [jugador]);
+    await c.query("DELETE FROM ratings_temporada WHERE jugador = $1", [jugador]);
+    await c.query("UPDATE clubes SET dueno = NULL WHERE dueno = $1", [jugador]);
     return true;
   });
 }

@@ -16,7 +16,7 @@ import type { Datos } from "@tacazo/api/partidas";
 import { WebSocketServer, type WebSocket } from "ws";
 import { Colas, type EnCola } from "./emparejamiento.js";
 import { Cubeta, LimitePorClave } from "./limite.js";
-import { Sala, relojReal, type Conexion, type Reloj } from "./sala.js";
+import { RETRASO_ESPECTADOR_MS, Sala, relojReal, type Conexion, type Reloj } from "./sala.js";
 import { Torneos } from "./torneos.js";
 import { firmarToken, leerToken } from "./token.js";
 
@@ -528,6 +528,15 @@ export class ServidorPartidas {
         });
       }
 
+      if (req.method === "GET" && url.pathname === "/en-vivo") {
+        const vivas = [...this.salas.values()]
+          .filter((s) => s.estadoFase === "jugando")
+          .map((s) => s.resumen)
+          .sort((a, b) => b.tiros - a.tiros)
+          .slice(0, 30);
+        return this.responder(req, res, 200, { salas: vivas, retrasoS: RETRASO_ESPECTADOR_MS / 1000 });
+      }
+
       if (partes[0] === "salas" && partes[1] && partes.length === 3) {
         const sala = this.salas.get(partes[1]);
         if (!sala)
@@ -543,8 +552,14 @@ export class ServidorPartidas {
             token: this.token(sala.id, 1, nombre),
           });
         }
-        if (req.method === "GET" && partes[2] === "repeticion")
+        if (req.method === "GET" && partes[2] === "espectador")
+          return this.responder(req, res, 200, sala.espectador());
+        if (req.method === "GET" && partes[2] === "repeticion") {
+          // Completa solo al final: en juego se ve con retraso por /espectador.
+          if (sala.estadoFase !== "terminada")
+            return this.responder(req, res, 409, { error: "La partida sigue en juego", codigo: "en-juego" });
           return this.responder(req, res, 200, sala.repeticion());
+        }
       }
       this.responder(req, res, 404, { error: "No encontrado" });
     } catch (e) {

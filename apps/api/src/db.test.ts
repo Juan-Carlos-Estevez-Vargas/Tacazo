@@ -120,6 +120,13 @@ describe("seguridad por fila", () => {
   it("solo se crean amistades propias", async () => {
     const [x, y] = ana < caro ? [ana, caro] : [caro, ana];
     const [p, q] = beto < caro ? [beto, caro] : [caro, beto];
+    // Solo se acepta una solicitud que el otro mandó.
+    await expect(
+      comoJugador(base, ana, (c) => c.query("INSERT INTO amistades (a, b) VALUES ($1, $2)", [x, y])),
+    ).rejects.toThrow(/row-level security/);
+    await comoJugador(base, caro, (c) =>
+      c.query("INSERT INTO solicitudes_amistad (de, para) VALUES ($1, $2)", [caro, ana]),
+    );
     await comoJugador(base, ana, (c) => c.query("INSERT INTO amistades (a, b) VALUES ($1, $2)", [x, y]));
     await expect(
       comoJugador(base, ana, (c) => c.query("INSERT INTO amistades (a, b) VALUES ($1, $2)", [p, q])),
@@ -172,6 +179,9 @@ describe("ranking", () => {
     await expect(comoJugador(base, null, (c) => tablaPais(c, "bola8", "co'--"))).rejects.toThrow(/País/);
 
     const [x, y] = flojo < fuerte ? [flojo, fuerte] : [fuerte, flojo];
+    await comoJugador(base, fuerte, (c) =>
+      c.query("INSERT INTO solicitudes_amistad (de, para) VALUES ($1, $2)", [fuerte, flojo]),
+    );
     await comoJugador(base, flojo, (c) => c.query("INSERT INTO amistades (a, b) VALUES ($1, $2)", [x, y]));
     const amigos = await comoJugador(base, flojo, (c) => tablaAmigos(c, "bola8"));
     expect(amigos.map((f) => f.nombre)).toEqual(["Fuerte", "Flojo"]);

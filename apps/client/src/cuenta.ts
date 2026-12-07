@@ -69,7 +69,7 @@ async function tokenHumano(): Promise<string> {
   }
 }
 
-async function json<T>(r: Response): Promise<T> {
+export async function json<T>(r: Response): Promise<T> {
   const d = (await r.json().catch(() => ({}))) as T & { error?: string; mensaje?: string; codigo?: string };
   // La API manda { error: código, mensaje }; el servidor de partidas, { error: texto, codigo? }.
   if (!r.ok) throw new Error(d.mensaje ? delServidor(d.mensaje, d.error) : delServidor(d.error, d.codigo));
@@ -171,7 +171,7 @@ export interface Monedas {
   readonly anuncio: { readonly monto: number; readonly restantes: number; readonly disponible: boolean };
 }
 
-const conSesion = (i: Invitado, metodo = "GET") =>
+export const conSesion = (i: Invitado, metodo = "GET") =>
   ({ method: metodo, headers: { Authorization: `Bearer ${i.token}` } }) as const;
 
 /** Saldo, salas y si ya puede cobrar el premio diario. */

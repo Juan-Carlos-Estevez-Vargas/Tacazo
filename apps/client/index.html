@@ -307,6 +307,20 @@
         align-items: center;
         font-size: 13px;
       }
+      .pestanas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .pestanas [aria-selected="true"] {
+        background: var(--laton);
+        color: var(--noche);
+      }
+      .historial h3 {
+        margin: 8px 0 0;
+        font-size: 15px;
+      }
       .historial {
         display: flex;
         flex-direction: column;
@@ -634,6 +648,7 @@
         <button id="amigo" type="button" data-t="html.conAmigo">Jugar con un amigo</button>
         <button id="clasificatoria" type="button" data-t="html.clasificatoria">Clasificatoria</button>
         <button id="torneo" type="button" data-t="html.torneo">Torneo</button>
+        <button id="social" type="button" data-t="html.social">Social</button>
         <button id="sonido" type="button" aria-pressed="false">Sonido: sí</button>
         <label class="volumen"
           ><span data-t="html.efectos">Efectos</span>
@@ -771,6 +786,23 @@
         <div class="acciones">
           <button value="cancelar" formnovalidate data-t="html.cancelar">Cancelar</button>
           <button id="legal-ok" value="ok" class="principal" disabled data-t="html.aceptar">Aceptar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="dialogo-social" aria-labelledby="social-titulo">
+      <form method="dialog">
+        <h2 id="social-titulo" data-t="html.socialTitulo">Social</h2>
+        <div class="pestanas" role="tablist">
+          <button type="button" role="tab" data-pestana="amigos" data-t="html.pestanaAmigos">Amigos</button>
+          <button type="button" role="tab" data-pestana="club" data-t="html.pestanaClub">Club</button>
+          <button type="button" role="tab" data-pestana="temporadas" data-t="html.pestanaTemporadas">
+            Temporadas
+          </button>
+          <button type="button" role="tab" data-pestana="vivo" data-t="html.pestanaVivo">En vivo</button>
+        </div>
+        <div id="social-cuerpo" class="historial" role="tabpanel"></div>
+        <div class="acciones">
+          <button value="cerrar" data-t="html.cerrar">Cerrar</button>
         </div>
       </form>
     </dialog>
