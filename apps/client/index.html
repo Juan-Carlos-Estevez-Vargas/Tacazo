@@ -168,6 +168,7 @@
       }
       #enlace,
       #buscando,
+      #torneo-barra,
       #version {
         display: flex;
         gap: 8px;
@@ -178,6 +179,7 @@
       }
       #enlace[hidden],
       #buscando[hidden],
+      #torneo-barra[hidden],
       #version[hidden] {
         display: none;
       }
@@ -334,6 +336,45 @@
       .peligro:not(:disabled) {
         border-color: #ff8a8a;
         color: #ff8a8a;
+      }
+      .cuadro {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        margin: 8px 0;
+      }
+      .cuadro[hidden],
+      .salas[hidden] {
+        display: none;
+      }
+      .cuadro .ronda {
+        flex: 1 0 96px;
+      }
+      .cuadro h3 {
+        font-size: 13px;
+        margin: 0 0 6px;
+        color: var(--tenue);
+      }
+      .cuadro ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .cuadro li {
+        display: grid;
+        border: 1px solid var(--borde);
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .cuadro .gana {
+        font-weight: 700;
+      }
+      .cuadro .pierde {
+        color: var(--tenue);
+        text-decoration: line-through;
       }
       .salas {
         display: grid;
@@ -523,6 +564,10 @@
         <input id="enlace-url" readonly aria-label="Enlace de la partida" data-t-aria="html.enlacePartida" />
         <button id="copiar-enlace" type="button">Copiar enlace</button>
       </div>
+      <div id="torneo-barra" hidden>
+        <span id="torneo-barra-texto" role="status" aria-live="polite"></span>
+        <button id="torneo-ver" type="button" data-t="html.verCuadro">Ver cuadro</button>
+      </div>
       <div id="buscando" hidden>
         <span id="buscando-texto" role="status" aria-live="polite" data-t="html.buscandoRival"
           >Buscando rival…</span
@@ -588,6 +633,7 @@
         <button id="nueva" type="button" data-t="html.contraBot">Contra el bot</button>
         <button id="amigo" type="button" data-t="html.conAmigo">Jugar con un amigo</button>
         <button id="clasificatoria" type="button" data-t="html.clasificatoria">Clasificatoria</button>
+        <button id="torneo" type="button" data-t="html.torneo">Torneo</button>
         <button id="sonido" type="button" aria-pressed="false">Sonido: sí</button>
         <label class="volumen"
           ><span data-t="html.efectos">Efectos</span>
@@ -642,6 +688,21 @@
         </p>
         <div class="acciones">
           <button value="cancelar" formnovalidate data-t="html.cancelar">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="dialogo-torneo" aria-labelledby="torneo-titulo">
+      <form method="dialog">
+        <h2 id="torneo-titulo" data-t="html.torneoTitulo">Torneos</h2>
+        <p class="nota" data-t="html.torneoNota">
+          Eliminación directa. El campeón y el subcampeón se llevan premio; nadie paga dinero real.
+        </p>
+        <div id="torneo-formatos" class="salas"></div>
+        <p id="torneo-estado" role="status" aria-live="polite"></p>
+        <div id="torneo-cuadro" class="cuadro" hidden></div>
+        <div class="acciones">
+          <button id="torneo-salir" type="button" hidden data-t="html.salirTorneo">Salir del torneo</button>
+          <button value="cerrar" data-t="html.cerrar">Cerrar</button>
         </div>
       </form>
     </dialog>

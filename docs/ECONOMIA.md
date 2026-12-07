@@ -37,6 +37,28 @@ Los montos viven en `apps/api/src/monedas.ts`. Si el panel muestra que la masa
 crece mucho, se ajustan ahí (por ejemplo, bajar el premio diario o subir el
 sumidero de las salas altas).
 
+## Torneos
+
+Eliminación directa de 8 o 16 jugadores, en cualquier modo. Código:
+`apps/api/src/torneos.ts` (formatos y premios) y
+`apps/game-server/src/torneos.ts` (inscripción, cuadro y salas).
+
+| Formato | Entrada | Campeón | Subcampeón | Sale de circulación |
+| --- | --- | --- | --- | --- |
+| Barrio, 8 | 50 | 240 | 110 | 50 |
+| Barrio, 16 | 50 | 480 | 220 | 100 |
+| Club, 8 | 200 | 960 | 440 | 200 |
+| Club, 16 | 200 | 1.920 | 880 | 400 |
+
+- La entrada se cobra al inscribirse (`entrada:torneo-<id>:<jugador>`). Quien
+  sale antes de que empiece, o deja de esperar 30 s, recibe la devolución.
+- El cuadro se siembra por rating del modo. Las partidas de torneo se guardan
+  (para reportes) pero no mueven el rating.
+- Quien no se conecta a su partida en 90 s la pierde.
+- Los dos premios van en un solo movimiento (`premio:torneo-<id>`): repetirlo
+  no paga dos veces. Si el servidor se reinicia a mitad de torneo, las
+  entradas se devuelven solas a las 12 horas.
+
 ## Cosméticos
 
 | Objeto | Cómo se consigue |

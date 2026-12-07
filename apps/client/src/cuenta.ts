@@ -287,3 +287,58 @@ export async function apelarSancion(i: Invitado, id: string, texto: string): Pro
   });
   if (!r.ok) await json(r);
 }
+
+// ---------- Torneos ----------
+
+export interface FormatoTorneo {
+  readonly id: string;
+  readonly tamano: number;
+  readonly sala: string;
+  readonly entrada: number;
+  readonly premios: readonly [number, number];
+  readonly inscritos: number;
+}
+
+export interface LlaveVista {
+  readonly a: string | null;
+  readonly b: string | null;
+  readonly ganador: string | null;
+}
+
+export type EstadoTorneo =
+  | { readonly estado: "nada"; readonly motivo?: string }
+  | {
+      readonly estado: "inscripcion";
+      readonly inscritos: number;
+      readonly tamano: number;
+      readonly modo: string;
+    }
+  | {
+      readonly estado: "jugando" | "terminado";
+      readonly modo: string;
+      readonly cuadro: readonly (readonly LlaveVista[])[];
+      readonly eliminado: boolean;
+      readonly partida: { sala: string; jugador: 0 | 1; token: string; rival: string } | null;
+      readonly puesto: 1 | 2 | null;
+      readonly premio: number;
+    };
+
+export async function formatosTorneo(
+  modo: string,
+): Promise<{ disponibles: boolean; formatos: FormatoTorneo[] }> {
+  return json(await fetch(`${urlServidor()}/torneos?modo=${encodeURIComponent(modo)}`));
+}
+
+const pedirTorneo = async (token: string, metodo: string, cuerpo?: unknown): Promise<EstadoTorneo> =>
+  json<EstadoTorneo>(
+    await fetch(`${urlServidor()}/torneo`, {
+      method: metodo,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+    }),
+  );
+
+export const inscribirTorneo = (token: string, modo: string, formato: string) =>
+  pedirTorneo(token, "POST", { modo, formato });
+export const estadoTorneo = (token: string) => pedirTorneo(token, "GET");
+export const salirTorneo = (token: string) => pedirTorneo(token, "DELETE");

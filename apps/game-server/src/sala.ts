@@ -108,6 +108,20 @@ export class Sala {
     return true;
   }
 
+  /**
+   * Plazo para que lleguen los dos (torneos). Si vence con la sala esperando,
+   * pierde por abandono quien no se conectó; si no llegó ninguno, el de la
+   * silla 1 (la peor siembra).
+   */
+  plazoParaEmpezar(ms: number): void {
+    this.reloj.programar(ms, () => {
+      if (this.fase !== "esperando") return;
+      const ausente: Jugador = this.sillas[1]?.conexion ? 0 : 1;
+      this.fase = "jugando";
+      this.abandono(ausente);
+    });
+  }
+
   libre(jugador: Jugador): boolean {
     return this.sillas[jugador] === null;
   }
