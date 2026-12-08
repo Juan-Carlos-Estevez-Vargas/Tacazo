@@ -28,13 +28,13 @@ Nada se sanciona solo ([MODERACION.md](MODERACION.md)). La rutina:
 
 ## Publicar una versión
 
-1. Fusionar a `main` con CI en verde y anotar los cambios en
-   [CHANGELOG.md](../CHANGELOG.md).
-2. Subir la versión en los `package.json`, en `versionName` de Android y en
-   `MARKETING_VERSION` de iOS.
-3. Crear el tag `vX.Y.Z` en `main`. Eso publica el release con notas
-   ([release.yml](../.github/workflows/release.yml)), despliega la web y los
-   servidores ([despliegue.yml](../.github/workflows/despliegue.yml)) y firma
-   el AAB de Android ([android.yml](../.github/workflows/android.yml)); cada
-   paso se salta si le faltan sus credenciales.
+1. Fusionar a `main` con CI en verde, con mensajes en Conventional Commits.
+2. Revisar y fusionar el PR «chore: publicar la versión X.Y.Z» que abre
+   [version.yml](../.github/workflows/version.yml). Sube las versiones y
+   escribe el [CHANGELOG](../CHANGELOG.md) solo.
+3. Al fusionarlo se crean la etiqueta y el release, se despliegan la web y los
+   servidores ([despliegue.yml](../.github/workflows/despliegue.yml)) y se
+   firma el AAB de Android ([android.yml](../.github/workflows/android.yml));
+   cada paso se salta si le faltan sus credenciales. Detalle en
+   [DESPLIEGUE.md](DESPLIEGUE.md#versiones).
 4. Si algo sale mal, [volver a la versión anterior](DESPLIEGUE.md#volver-a-la-versión-anterior).

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "bootstrap-sha": "db656b1d86b7ea00076f6bc8cd255d568cdc8a6e",
+  "pull-request-title-pattern": "chore: publicar la versión ${version}",
+  "pull-request-header": "Versión nueva lista. Al fusionar este PR se crea la etiqueta, el release con notas y se despliega.",
+  "changelog-sections": [
+    { "type": "feat", "section": "Novedades" },
+    { "type": "fix", "section": "Correcciones" },
+    { "type": "perf", "section": "Rendimiento" },
+    { "type": "revert", "section": "Reversiones" },
+    { "type": "deps", "section": "Dependencias" },
+    { "type": "docs", "section": "Documentación", "hidden": true },
+    { "type": "refactor", "section": "Código", "hidden": true },
+    { "type": "test", "section": "Pruebas", "hidden": true },
+    { "type": "build", "section": "Compilación", "hidden": true },
+    { "type": "ci", "section": "Integración continua", "hidden": true },
+    { "type": "chore", "section": "Mantenimiento", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "package-name": "tacazo",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "apps/api/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/bot/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/client/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/game-server/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "apps/movil/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },
+        { "type": "generic", "path": "apps/movil/android/app/build.gradle" },
+        { "type": "generic", "path": "apps/movil/ios/App/App.xcodeproj/project.pbxproj" }
+      ]
+    }
+  }
+}

@@ -121,9 +121,10 @@ confunde colores y se respeta «reducir movimiento» del sistema.
 ## Despliegue y versiones
 
 Dónde se publica, qué variables necesita y cómo se versiona. Paso a paso en
-[DESPLIEGUE.md](docs/DESPLIEGUE.md). Cada versión es un tag `vX.Y.Z`: al
-subirlo se publica el release con sus notas, y los cambios quedan en el
-[CHANGELOG](CHANGELOG.md).
+[DESPLIEGUE.md](docs/DESPLIEGUE.md). Las versiones son automáticas: con cada
+fusión a `main`, release-please arma el PR de versión a partir de los commits,
+y al fusionarlo se crean la etiqueta `vX.Y.Z` y el release, se despliega y se
+actualiza el [CHANGELOG](CHANGELOG.md).
 
 ## Documentación
 
@@ -181,5 +182,5 @@ GitHub también muestra el botón **Sponsor** del repositorio
 - [ ] Llenar o borrar las secciones del README que no apliquen (Funcionalidades, Scripts…)
 - [ ] Si la app tiene interfaz y quieres el botón «Invítame un café», usar el mismo enlace de Ko-fi (`https://ko-fi.com/juancarlosestevezvargas`); `.github/FUNDING.yml` ya lo trae
 - [ ] Anotar las primeras decisiones en `docs/adr/` (stack, base de datos, hosting)
-- [ ] Publicar la primera versión: `git tag v0.1.0 && git push origin v0.1.0`
+- [x] Publicar la primera versión (automático con `version.yml`)
 - [ ] Borrar esta sección

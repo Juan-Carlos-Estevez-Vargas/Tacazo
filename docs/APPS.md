@@ -49,7 +49,7 @@ aparece.
 ## Builds firmadas
 
 - **Android**: [android.yml](../.github/workflows/android.yml) compila el AAB
-  firmado en cada tag `vX.Y.Z` si existen los secretos
+  firmado en cada versión publicada si existen los secretos
   `TACAZO_ANDROID_ALMACEN_BASE64`, `TACAZO_ANDROID_ALMACEN_CLAVE`,
   `TACAZO_ANDROID_ALIAS` y `TACAZO_ANDROID_ALIAS_CLAVE`. El AAB queda como
   artefacto del flujo para subirlo a Play Console. El `versionCode` es el

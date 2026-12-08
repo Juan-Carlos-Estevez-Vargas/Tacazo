@@ -1,12 +1,19 @@
 # Avisa con un PR cuando una dependencia o una acción de GitHub tiene una
-# versión nueva o un arreglo de seguridad (OWASP A06).
-# Deja solo los ecosistemas que use el proyecto.
+# versión nueva o un arreglo de seguridad (OWASP A06). Las de producción salen
+# como `fix(deps)` para que release-please publique una versión de parche; las
+# de desarrollo y las acciones, como `chore(deps)`, sin versión nueva.
+# dependabot-fusion.yml fusiona solas las minor y patch cuando el CI pasa.
+# Las dependencias de iOS (Swift) no van aquí: las genera `cap sync` desde la
+# versión de @capacitor/ios de npm.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       acciones:
         patterns: ["*"]
@@ -14,6 +21,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
     groups:
       dependencias:
         patterns: ["*"]
@@ -26,7 +37,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: fix
+      include: scope
   - package-ecosystem: gradle
     directory: /apps/movil/android
     schedule:
       interval: monthly
+    commit-message:
+      prefix: fix
+      include: scope

@@ -29,11 +29,16 @@ un issue. Al participar aceptas el [código de conducta](CODE_OF_CONDUCT.md).
 [Conventional Commits](https://www.conventionalcommits.org/es/):
 `<tipo>(<ámbito opcional>): <descripción en minúsculas>`.
 
+El tipo decide la próxima versión: release-please lo lee de los commits de
+`main` y arma el PR de versión solo (ver
+[DESPLIEGUE.md](docs/DESPLIEGUE.md#versiones)). Como se fusiona con squash, el
+que cuenta es el título del PR.
+
 | Tipo | Cuándo | Efecto en la versión |
 | --- | --- | --- |
 | `feat` | Funcionalidad nueva | Sube la versión menor |
-| `fix` | Corrección de un error | Sube el parche |
-| `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` | Lo demás | Sube el parche |
+| `fix`, `perf`, `revert`, `deps` | Corrección, rendimiento, reversión o dependencia de producción | Sube el parche |
+| `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` | Lo demás | No publica versión |
 | `feat!` o `BREAKING CHANGE:` | Cambio incompatible | Sube la versión mayor |
 
 ## Reglas que no se negocian

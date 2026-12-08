@@ -1,0 +1,51 @@
+# Fusiona solos los PR de Dependabot de versiones minor y patch cuando el CI
+# termina en verde. Los major se quedan abiertos para revisión manual.
+# No hace checkout: solo lee metadatos por la API y fusiona.
+name: Dependabot fusión
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  fusionar:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Fusionar si es minor o patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          dueno="${GITHUB_REPOSITORY%%/*}"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$dueno:$RAMA" \
+            --jq '[.[] | select(.user.login == "dependabot[bot]")][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No hay PR abierto de Dependabot para $RAMA."
+            exit 0
+          fi
+          cabeza=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .head.sha)
+          if [ "$cabeza" != "$SHA" ]; then
+            echo "El PR #$pr cambió después de este CI; espero la próxima corrida."
+            exit 0
+          fi
+          mensaje=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq .commit.message)
+          if grep -q "update-type: version-update:semver-major" <<<"$mensaje"; then
+            echo "El PR #$pr es un cambio major; queda para revisión manual."
+            exit 0
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" \
+            -f merge_method=squash -f sha="$SHA"
+          echo "PR #$pr fusionado."

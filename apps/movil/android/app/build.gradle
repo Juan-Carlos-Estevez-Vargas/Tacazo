@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((System.getenv("TACAZO_VERSION_CODE") ?: "1") as int)
-        versionName "1.0.0"
+        versionName "1.0.0" // x-release-please-version
         // Sin la propiedad, el id de prueba público de Google: los anuncios salen de prueba.
         manifestPlaceholders = [admobAppId: (project.findProperty("TACAZO_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713")]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

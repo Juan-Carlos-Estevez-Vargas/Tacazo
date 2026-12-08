@@ -1,13 +1,12 @@
 # Cambios
 
-Todos los cambios importantes del proyecto. Las notas de cada versión salen de
-los commits ([Conventional Commits](https://www.conventionalcommits.org/es/))
-y se publican en los
+Todos los cambios importantes del proyecto. Desde la 1.0.0 las notas las
+escribe solo [release-please](docs/DESPLIEGUE.md#versiones) a partir de los
+commits ([Conventional Commits](https://www.conventionalcommits.org/es/)) y se
+publican también en los
 [releases](https://github.com/Juan-Carlos-Estevez-Vargas/Tacazo/releases).
 
-## [Sin publicar]
-
-## [1.0.0] - 2026-12-07
+## [1.0.0](https://github.com/Juan-Carlos-Estevez-Vargas/Tacazo/releases/tag/v1.0.0) (2026-12-07)
 
 Primera versión completa del juego.
 
@@ -50,6 +49,3 @@ Primera versión completa del juego.
 - Base de datos con seguridad por fila, monitoreo, alertas, copias verificadas,
   vuelta atrás, prueba de carga y despliegue por tag a Fly.io y Cloudflare
   Pages, con el AAB de Android firmado para Google Play.
-
-[Sin publicar]: https://github.com/Juan-Carlos-Estevez-Vargas/Tacazo/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Juan-Carlos-Estevez-Vargas/Tacazo/releases/tag/v1.0.0
