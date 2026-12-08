@@ -56,6 +56,8 @@ Las decisiones importantes (stack, base de datos, hosting) tienen su ADR en
 - **CI** (`.github/workflows/ci.yml`): secretos, enlaces de la documentación, pruebas de los scripts, pruebas del proyecto, auditoría de dependencias y build en cada push y PR.
 - **CodeQL** (`.github/workflows/codeql.yml`): análisis de seguridad del código en cada PR y cada semana.
 - **Scorecard** (`.github/workflows/scorecard.yml`): puntaje de prácticas del repo en cada merge y cada semana.
-- **Release** (`.github/workflows/release.yml`): publica el release con notas automáticas al subir un tag `vX.Y.Z`.
+- **Versión** (`.github/workflows/version.yml`): release-please arma el PR de versión con cada fusión; al fusionarlo crea la etiqueta, el release y el CHANGELOG, y llama al despliegue y a la build de Android.
+- **Calidad** (`.github/workflows/calidad.yml`): SonarQube Cloud con cobertura y Veracode Pipeline Scan en cada PR, en cada fusión y cada semana.
+- **Dependabot** (`.github/dependabot.yml` y `.github/workflows/dependabot-fusion.yml`): PR de dependencias; los minor y patch se fusionan solos con el CI en verde.
 
 El camino completo está en [DIAGRAMAS.md](DIAGRAMAS.md#integración-y-despliegue).

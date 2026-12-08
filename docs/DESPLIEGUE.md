@@ -60,8 +60,9 @@ SERVICIO=api` o `SERVICIO=game-server`. Las imágenes no llevan secretos.
 
 ### Publicar una versión
 
-Al subir un tag `vX.Y.Z`, [despliegue.yml](../.github/workflows/despliegue.yml)
-hace, en orden:
+Cada versión que publica [version.yml](../.github/workflows/version.yml) (ver
+[Versiones](#versiones)) llama a [despliegue.yml](../.github/workflows/despliegue.yml),
+que hace, en orden:
 
 1. **Migraciones** con el secreto `DATABASE_URL`.
 2. **Servidores**: `flyctl deploy` de la API y del servidor de partidas con
@@ -72,7 +73,8 @@ hace, en orden:
 
 Cada paso se salta solo si le falta su credencial, así que el flujo no falla
 antes de tener las cuentas. [android.yml](../.github/workflows/android.yml)
-compila y firma la app de Android en el mismo tag (ver [APPS.md](APPS.md)).
+compila y firma la app de Android en la misma versión (ver [APPS.md](APPS.md)).
+Los dos también se pueden correr a mano desde la pestaña Actions.
 
 ### Variables públicas del cliente
 
@@ -120,18 +122,53 @@ El cliente completo pesa unos 650 KB (200 KB comprimido). `pnpm run check` corre
 
 ## Versiones
 
-Se sigue [SemVer](https://semver.org/lang/es/) a partir de los commits
-(ver [CONTRIBUTING.md](../CONTRIBUTING.md#mensajes-de-commit)). Después de
-cada despliegue:
+Todo es automático y sigue [SemVer](https://semver.org/lang/es/) a partir de
+los commits (ver [CONTRIBUTING.md](../CONTRIBUTING.md#mensajes-de-commit)).
+Nadie crea etiquetas a mano.
 
-```bash
-git tag v1.2.0
-git push origin v1.2.0
-```
+1. Con cada fusión a `main`, [version.yml](../.github/workflows/version.yml)
+   corre [release-please](https://github.com/googleapis/release-please), que
+   abre o actualiza un PR «chore: publicar la versión X.Y.Z». Ese PR sube la
+   versión en todos los `package.json`, en `versionName` de Android y en
+   `MARKETING_VERSION` de iOS, y escribe las notas en el
+   [CHANGELOG](../CHANGELOG.md).
+2. Al fusionar ese PR se crean la etiqueta `vX.Y.Z` y el release, y el mismo
+   flujo llama a `despliegue.yml` y `android.yml`.
+3. Si la versión del manifiesto (`.release-please-manifest.json`) todavía no
+   tiene etiqueta, el flujo la crea con las notas del CHANGELOG. Así salió la
+   1.0.0.
 
-El flujo `release.yml` publica el release con las notas agrupadas; luego se
-pasa el resumen al [CHANGELOG](../CHANGELOG.md). Diagrama en
-[DIAGRAMAS.md](DIAGRAMAS.md#versiones-y-releases).
+La configuración está en `release-please-config.json`. Para que funcione hay
+que activar en GitHub **Settings → Actions → General → Workflow permissions →
+Allow GitHub Actions to create and approve pull requests**. El PR de versión
+lo abre `GITHUB_TOKEN`, que no dispara el CI; si se quiere CI en ese PR, se
+guarda un token fino en el secreto `RELEASE_PLEASE_TOKEN` (permisos Contents y
+Pull requests de lectura y escritura sobre este repo).
+
+Diagrama en [DIAGRAMAS.md](DIAGRAMAS.md#versiones-y-releases).
+
+## Calidad y dependencias
+
+- **SonarQube Cloud** ([calidad.yml](../.github/workflows/calidad.yml)): en cada
+  PR, en cada fusión y los lunes corre las pruebas con cobertura y sube el
+  análisis. Necesita el secreto `SONAR_TOKEN`; la organización y la clave del
+  proyecto salen de las variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`
+  (por defecto `juan-carlos-estevez-vargas` y
+  `Juan-Carlos-Estevez-Vargas_Tacazo`). En SonarQube Cloud hay que apagar
+  *Automatic Analysis* para que no choque con el del flujo. Lo que se analiza
+  está en `sonar-project.properties`.
+- **Veracode** (mismo flujo): Pipeline Scan del código de `apps/` y `packages/`;
+  falla con hallazgos de severidad alta o muy alta. Necesita los secretos
+  `VERACODE_API_ID` y `VERACODE_API_KEY`.
+- **Dependabot** ([dependabot.yml](../.github/dependabot.yml)): revisa npm cada
+  semana y las acciones, Docker y Gradle cada mes. Las dependencias de
+  producción salen como `fix(deps)` y publican un parche; las de desarrollo y
+  las acciones salen como `chore(deps)`.
+  [dependabot-fusion.yml](../.github/workflows/dependabot-fusion.yml) fusiona
+  solos los PR minor y patch cuando el CI termina en verde; los major quedan
+  para revisión.
+
+Los dos análisis se saltan sin fallar mientras no estén sus secretos.
 
 ## Monitoreo
 

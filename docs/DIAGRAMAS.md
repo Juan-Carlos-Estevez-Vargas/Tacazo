@@ -279,11 +279,14 @@ flowchart LR
   PR --> CQ["CodeQL"]
   CI -- "verde" --> M["Squash merge"]
   CQ -- "sin alertas" --> M
-  M --> D["Despliegue"]
+  PR --> CA["Calidad: SonarQube Cloud · Veracode"]
   M --> SC["Scorecard"]
-  D --> T["Tag vX.Y.Z"]
-  T --> R["Release con notas<br/>(release.yml)"]
+  M --> V["version.yml<br/>(release-please)"]
+  V --> PV["PR de versión"]
+  PV -- "fusionado" --> T["Etiqueta vX.Y.Z y release"]
+  T --> D["Despliegue y build de Android"]
   DB["Dependabot"] -. "PR de dependencias" .-> PR
+  CI -. "minor o patch en verde" .-> AF["Fusión automática"]
 ```
 
 ## Versiones y releases
@@ -293,11 +296,11 @@ flowchart LR
   C["Commits en Conventional Commits"] --> Q{"¿Qué tipo?"}
   Q -- "feat! / BREAKING CHANGE" --> MA["Sube la mayor<br/>2.0.0"]
   Q -- "feat" --> MI["Sube la menor<br/>1.3.0"]
-  Q -- "fix, docs, chore…" --> PA["Sube el parche<br/>1.2.1"]
-  MA & MI & PA --> TAG["git tag vX.Y.Z<br/>git push origin vX.Y.Z"]
-  TAG --> WF["release.yml"]
-  WF --> REL["Release con notas agrupadas<br/>(.github/release.yml)"]
-  REL --> CL["Línea en CHANGELOG.md"]
+  Q -- "fix, perf, deps" --> PA["Sube el parche<br/>1.2.1"]
+  Q -- "docs, chore, ci…" --> NO["No publica"]
+  MA & MI & PA --> RP["release-please abre el PR de versión<br/>(package.json, Android, iOS, CHANGELOG)"]
+  RP -- "se fusiona" --> TAG["Etiqueta vX.Y.Z y release<br/>(version.yml)"]
+  TAG --> DES["despliegue.yml y android.yml"]
 ```
 
 ## Idiomas

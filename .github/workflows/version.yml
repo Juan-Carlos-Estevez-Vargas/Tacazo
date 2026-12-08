@@ -1,0 +1,84 @@
+# Versiones automáticas con release-please (Conventional Commits).
+#
+# - Cada push a main actualiza un PR «chore: publicar la versión X.Y.Z» con el
+#   número nuevo (feat → minor, fix → patch, `!` o BREAKING CHANGE → major),
+#   el CHANGELOG y la versión en todos los package.json, Android e iOS.
+# - Al fusionar ese PR se crean la etiqueta vX.Y.Z y el release con notas, y
+#   en el mismo flujo se despliega (despliegue.yml) y se firma el AAB de
+#   Android (android.yml). Cada uno se salta solo si le faltan credenciales.
+# - Si la versión del manifiesto todavía no tiene etiqueta (la 1.0.0), la crea.
+#
+# Para que el CI corra también en el PR de versión, guarda un token personal
+# (fine-grained, permisos Contents y Pull requests de este repo) en el secreto
+# RELEASE_PLEASE_TOKEN; sin él se usa el token del flujo y el PR no corre CI.
+name: Versión
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      publicada: ${{ steps.rp.outputs.release_created || steps.primera.outputs.creada }}
+      etiqueta: ${{ steps.rp.outputs.tag_name || steps.primera.outputs.etiqueta }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Etiquetar la versión del manifiesto si aún no existe
+        id: primera
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./.release-please-manifest.json")["."]')
+          etiqueta="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$etiqueta" >/dev/null 2>&1; then
+            echo "Ya existe $etiqueta"
+            exit 0
+          fi
+          # Notas: la sección de esa versión en el CHANGELOG.
+          awk -v v="$version" '
+            /^## / { dentro = index($0, "[" v "]") > 0; next }
+            dentro { print }
+          ' CHANGELOG.md > notas.md
+          gh release create "$etiqueta" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$etiqueta" --notes-file notas.md
+          echo "creada=true" >> "$GITHUB_OUTPUT"
+          echo "etiqueta=$etiqueta" >> "$GITHUB_OUTPUT"
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: rp
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  desplegar:
+    needs: version
+    if: needs.version.outputs.publicada == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/despliegue.yml
+    secrets: inherit
+
+  android:
+    needs: version
+    if: needs.version.outputs.publicada == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android.yml
+    secrets: inherit

@@ -1,4 +1,4 @@
-# Despliegue al publicar una versión (git tag vX.Y.Z) o a mano desde Actions.
+# Despliegue al publicar una versión (lo llama version.yml) o a mano desde Actions.
 #
 # - web: compila el cliente con las URLs públicas (variables del repo) y lo sube
 #   a Cloudflare Pages. Necesita el secreto CLOUDFLARE_API_TOKEN y la variable
@@ -10,8 +10,8 @@
 name: Despliegue
 
 on:
-  push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  # Lo llama version.yml al publicar una versión; también se corre a mano.
+  workflow_call:
   workflow_dispatch:
 
 permissions:

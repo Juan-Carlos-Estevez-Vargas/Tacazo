@@ -1,0 +1,96 @@
+# Calidad y seguridad del código:
+#
+# - SonarQube Cloud: bugs, code smells, duplicación, cobertura de pruebas y
+#   puntos calientes de seguridad. Necesita el secreto SONAR_TOKEN y, si no
+#   son las de por defecto, las variables SONAR_ORGANIZATION y
+#   SONAR_PROJECT_KEY. En SonarQube Cloud hay que apagar «Automatic Analysis».
+# - Veracode Pipeline Scan: análisis estático (SAST) del código fuente.
+#   Necesita los secretos VERACODE_API_ID y VERACODE_API_KEY.
+#
+# Cada análisis se salta solo si le faltan sus credenciales (por ejemplo, en
+# los PR de Dependabot, que no reciben secretos).
+name: Calidad
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 9 * * 1" # lunes, 4:00 en Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: ¿Hay token de SonarQube Cloud?
+        id: hay
+        run: echo "si=$([ -n "$SONAR_TOKEN" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Sonar usa el historial para saber qué código es nuevo.
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - if: steps.hay.outputs.si == '1'
+        name: Pruebas con cobertura
+        # La instrumentación hace lentas algunas simulaciones largas; las
+        # pruebas ya las exige el CI, aquí solo importa el reporte.
+        continue-on-error: true
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run --coverage --coverage.reporter=lcov \
+            --coverage.include='packages/*/src/**' --coverage.include='apps/*/src/**' \
+            --coverage.thresholds.lines=0 --coverage.reportOnFailure
+      - if: steps.hay.outputs.si == '1'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'juan-carlos-estevez-vargas' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Juan-Carlos-Estevez-Vargas_Tacazo' }}
+
+  veracode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERACODE_API_ID: ${{ secrets.VERACODE_API_ID }}
+      VERACODE_API_KEY: ${{ secrets.VERACODE_API_KEY }}
+    steps:
+      - name: ¿Hay credenciales de Veracode?
+        id: hay
+        run: echo "si=$([ -n "$VERACODE_API_ID" ] && [ -n "$VERACODE_API_KEY" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - if: steps.hay.outputs.si == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.hay.outputs.si == '1'
+        name: Empaquetar el código fuente (JavaScript y TypeScript)
+        # Veracode analiza JS/TS desde el código fuente, sin node_modules ni builds.
+        run: |
+          zip -qr tacazo.zip apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml \
+            -x '*/node_modules/*' '*/dist/*' '*/coverage/*' 'apps/movil/android/*' 'apps/movil/ios/*' \
+               'packages/core/test/golden/*'
+      - if: steps.hay.outputs.si == '1'
+        uses: veracode/Veracode-pipeline-scan-action@7f47f30da5b5675f0362c7ddd904c714a8207940 # v1.0.25
+        with:
+          vid: ${{ secrets.VERACODE_API_ID }}
+          vkey: ${{ secrets.VERACODE_API_KEY }}
+          file: tacazo.zip
+          # Rompe el build con hallazgos altos o muy altos.
+          fail_on_severity: "Very High, High"
+          fail_build: true
