@@ -55,12 +55,12 @@
     "@fastify/cors": "11.4.3",
     "@tacazo/core": "workspace:*",
     "fastify": "5.12.8",
-    "jose": "6.2.17",
+    "jose": "6.3.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.16",
+    "@electric-sql/pglite": "0.6.1",
     "@types/pg": "8.23.1"
   }
 }
