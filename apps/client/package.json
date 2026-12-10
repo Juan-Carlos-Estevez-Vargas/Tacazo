@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "8.4.2",
-    "@capacitor/core": "8.6.2",
+    "@capacitor/core": "9.1.0",
     "@tacazo/core": "workspace:*",
     "pixi.js": "8.23.0",
     "three": "0.187.0"
