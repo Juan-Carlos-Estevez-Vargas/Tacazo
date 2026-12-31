@@ -13,9 +13,9 @@
     "@capacitor/core": "8.6.2",
     "@tacazo/core": "workspace:*",
     "pixi.js": "8.24.0",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
-    "@types/three": "0.187.0"
+    "@types/three": "0.188.0"
   }
 }
