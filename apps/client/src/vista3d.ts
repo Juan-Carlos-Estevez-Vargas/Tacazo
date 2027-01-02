@@ -10,6 +10,15 @@ import * as THREE from "three";
 import type { TableSpec } from "@tacazo/core";
 import { COLORES } from "./marca.js";
 import { aspectoBola, type EstiloBolas, type PuntoMesa } from "./mesa.js";
+import { texturaMadera, texturaPano } from "./texturas.js";
+
+/** Textura de lienzo lista para three.js. */
+function deLienzo(c: HTMLCanvasElement): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
 
 const MARCO = 0.11;
 const ALTO_GOMA = 0.037;
@@ -163,11 +172,18 @@ export class Vista3D {
     const { width: W, height: H } = mesa;
     const pano = new THREE.Mesh(
       new THREE.BoxGeometry(W + 0.06, 0.02, H + 0.06),
-      new THREE.MeshStandardMaterial({ color: this.pano, roughness: 0.95 }),
+      // El paño con su fibra; la luz la pone la escena, no la textura.
+      new THREE.MeshStandardMaterial({
+        map: deLienzo(texturaPano(this.pano, 1024, Math.round((1024 * H) / W), 7)),
+        roughness: 0.95,
+      }),
     );
     pano.position.set(W / 2, -0.01, -H / 2);
     this.mesaGrupo.add(pano);
-    const madera = new THREE.MeshStandardMaterial({ color: "#2a1a10", roughness: 0.5 });
+    const madera = new THREE.MeshStandardMaterial({
+      map: deLienzo(texturaMadera("#2a1a10", 1024, 64)),
+      roughness: 0.45,
+    });
     const latón = new THREE.MeshStandardMaterial({ color: COLORES.laton, roughness: 0.4, metalness: 0.6 });
     const ancho = W + 2 * MARCO;
     const largoLado = H + 2 * MARCO;
