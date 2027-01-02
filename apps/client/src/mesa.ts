@@ -1,9 +1,20 @@
 import type { TableSpec } from "@tacazo/core";
-import { Application, Container, Graphics, Text, type FederatedPointerEvent } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Texture, type FederatedPointerEvent } from "pixi.js";
 import { msg } from "./i18n/index.js";
 import { aspectoEquipado, type Aspecto, type Equipado } from "./cosmeticos.js";
 import { BOLAS_POOL, COLORES, FUENTES } from "./marca.js";
 import type { Guia } from "./guia.js";
+import {
+  LUZ,
+  texturaBola,
+  texturaDiamante,
+  texturaMarco,
+  texturaPano,
+  texturaSombra,
+  texturaTaco,
+  texturaTronera,
+  tono,
+} from "./texturas.js";
 
 /** Grosor de la banda de madera alrededor del paño, en metros. */
 const MARCO = 0.11;
@@ -21,6 +32,9 @@ export interface OpcionesMesa {
   /** La D del snooker: zona donde se deja la blanca. */
   readonly d?: { readonly centro: PuntoMesa; readonly radio: number };
 }
+
+/** Lado máximo, en px, de las texturas grandes (paño y marco). */
+const MAX_TEXTURA = 2560;
 
 /** Colores del snooker de la amarilla (16) a la negra (21). */
 const COLORES_SNOOKER = ["#e9c21a", "#1d8a4e", "#7a4a26", "#1f4fbf", "#e98aa8", "#111111"] as const;
@@ -49,13 +63,20 @@ export class VistaMesa {
   private readonly raiz = new Container();
   private readonly capaBolas = new Container();
   private readonly guia = new Graphics();
-  private readonly taco = new Graphics();
+  private readonly taco = new Container();
+  private readonly spriteTaco = new Sprite();
+  private readonly sombraTaco = new Sprite();
+  private readonly capaSombras = new Container();
+  private readonly sombras = new Map<number, Sprite>();
   private readonly marcas = new Graphics();
   private readonly particulas = new Graphics();
   private readonly bolas = new Map<number, Container>();
   private polvo: { x: number; y: number; vx: number; vy: number; vida: number }[] = [];
   /** Píxeles por metro. */
   private k = 400;
+  /** Texturas hechas con código, por ranura; se rehacen solo si cambia su clave. */
+  private readonly texturas = new Map<string, { clave: string; t: Texture }>();
+  private fuentesListas = false;
 
   private opciones: OpcionesMesa = { estilo: "pool" };
   private aspecto: Aspecto = aspectoEquipado({});
@@ -111,6 +132,13 @@ export class VistaMesa {
       this.ajustar();
     }).observe(contenedor);
     this.app.ticker.add((t) => this.animarPolvo(t.deltaMS / 1000));
+    this.taco.addChild(this.sombraTaco, this.spriteTaco);
+    this.taco.visible = false;
+    // Los números de las bolas usan la fuente de la marca: al cargar, se repintan.
+    void document.fonts?.ready.then(() => {
+      this.fuentesListas = true;
+      this.ajustar();
+    });
   }
 
   /** Escala y gira la mesa para que quepa en la pantalla. */
@@ -138,61 +166,143 @@ export class VistaMesa {
     return { x: local.x / this.k, y: this.mesa.height - local.y / this.k };
   }
 
+  /** Densidad de píxeles con la que se pintan las texturas. */
+  private get densidad(): number {
+    return this.app.renderer?.resolution ?? 1;
+  }
+
+  /** Textura de una ranura: la reusa si la clave no cambió y si no, la rehace. */
+  private textura(ranura: string, clave: string, hacer: () => HTMLCanvasElement): Texture {
+    const ya = this.texturas.get(ranura);
+    if (ya?.clave === clave) return ya.t;
+    ya?.t.destroy(true);
+    const t = Texture.from(hacer());
+    this.texturas.set(ranura, { clave, t });
+    return t;
+  }
+
+  /** Sprite que ocupa w por h px de la mesa, aunque la textura tenga más densidad. */
+  private sprite(t: Texture, x: number, y: number, w: number, h: number): Sprite {
+    const s = new Sprite(t);
+    s.position.set(x, y);
+    s.width = w;
+    s.height = h;
+    return s;
+  }
+
   private dibujarMesa(): void {
     this.raiz.removeChildren();
     const { width: W, height: H } = this.mesa;
     const k = this.k;
-    const fondo = new Graphics();
-    // Madera: noche con un filo de latón.
-    fondo
-      .roundRect(-MARCO * k, -MARCO * k, (W + 2 * MARCO) * k, (H + 2 * MARCO) * k, 0.05 * k)
-      .fill(this.aspecto.marco.madera)
-      .stroke({ width: 0.006 * k, color: this.aspecto.marco.filo, alignment: 1 });
-    fondo.rect(-0.035 * k, -0.035 * k, (W + 0.07) * k, (H + 0.07) * k).fill("#0a4434");
-    fondo.rect(0, 0, W * k, H * k).fill(this.aspecto.pano);
-    // Diamantes de la banda.
+    const fondo = new Container();
+    // Texturas grandes: a la densidad de la pantalla, sin pasar de MAX_TEXTURA.
+    const anchoTotal = (W + 2 * MARCO) * k;
+    const d = Math.min(this.densidad, MAX_TEXTURA / anchoTotal);
+    const cm = (v: number) => Math.round(v * 1000);
+    const { madera, filo } = this.aspecto.marco;
+    const tMarco = this.textura("marco", `${madera}${filo}${cm(k * d)}`, () =>
+      texturaMarco(
+        madera,
+        filo,
+        anchoTotal * d,
+        (H + 2 * MARCO) * k * d,
+        (MARCO - 0.035) * k * d,
+        0.05 * k * d,
+      ),
+    );
+    fondo.addChild(this.sprite(tMarco, -MARCO * k, -MARCO * k, anchoTotal, (H + 2 * MARCO) * k));
+    // Paño: cubre también la parte de arriba de las gomas.
+    const pano = this.aspecto.pano;
+    const tPano = this.textura("pano", `${pano}${cm(k * d)}`, () =>
+      texturaPano(pano, (W + 0.07) * k * d, (H + 0.07) * k * d),
+    );
+    fondo.addChild(this.sprite(tPano, -0.035 * k, -0.035 * k, (W + 0.07) * k, (H + 0.07) * k));
+    const lineas = new Graphics();
+    // La parte de arriba de la goma queda un poco más oscura que la cama.
+    lineas
+      .rect(-0.035 * k, -0.035 * k, (W + 0.07) * k, (H + 0.07) * k)
+      .rect(0, 0, W * k, H * k)
+      .fill({ color: "#000000", alpha: 0.18 });
+    // Diamantes de nácar en la banda.
+    const lado = 0.022 * k;
+    const tDiamante = this.textura("diamante", `${cm(lado * this.densidad)}`, () =>
+      texturaDiamante(lado * this.densidad),
+    );
+    const diamante = (x: number, y: number) =>
+      fondo.addChild(this.sprite(tDiamante, x - lado / 2, y - lado / 2, lado, lado));
+    const diamantes: [number, number][] = [];
     for (let i = 1; i < 8; i++) {
       if (i === 4) continue;
       for (const y of [-MARCO / 2 - 0.01, H + MARCO / 2 + 0.01])
-        fondo.circle(((W * i) / 8) * k, (H - y) * k, 0.008 * k).fill(COLORES.laton);
+        diamantes.push([((W * i) / 8) * k, (H - y) * k]);
     }
     for (let i = 1; i < 4; i++)
       for (const x of [-MARCO / 2 - 0.01, W + MARCO / 2 + 0.01])
-        fondo.circle(x * k, (H - (H * i) / 4) * k, 0.008 * k).fill(COLORES.laton);
+        diamantes.push([x * k, (H - (H * i) / 4) * k]);
     // Línea de cabecera (en snooker, con la D) y punto de pie.
     const cab = this.mesa.headStringX * k;
-    fondo
+    lineas
       .moveTo(cab, 0)
       .lineTo(cab, H * k)
       .stroke({ width: 1, color: "#ffffff", alpha: 0.12 });
-    const d = this.opciones.d;
-    if (d) {
-      const c = this.px(d.centro);
-      fondo
-        .arc(c.x, c.y, d.radio * k, Math.PI / 2, (3 * Math.PI) / 2)
+    const dd = this.opciones.d;
+    if (dd) {
+      const c = this.px(dd.centro);
+      lineas
+        .arc(c.x, c.y, dd.radio * k, Math.PI / 2, (3 * Math.PI) / 2)
         .stroke({ width: 1, color: "#ffffff", alpha: 0.18 });
     }
     const pie = this.px(this.mesa.footSpot);
-    fondo.circle(pie.x, pie.y, 0.006 * k).fill({ color: "#ffffff", alpha: 0.25 });
-    // Gomas.
+    lineas.circle(pie.x, pie.y, 0.006 * k).fill({ color: "#ffffff", alpha: 0.25 });
+    // Gomas: sombra hacia la cama, cuerpo del color del paño y brillo en la nariz.
+    const goma = tono(pano, -0.3);
+    const brillo = tono(pano, 0.28);
     for (const s of this.mesa.cushions) {
       const a = this.px(s.a);
       const b = this.px(s.b);
-      fondo
+      lineas
         .moveTo(a.x, a.y)
         .lineTo(b.x, b.y)
-        .stroke({ width: 0.012 * k, color: "#0b4a39", cap: "round" });
+        .stroke({ width: 0.02 * k, color: "#000000", alpha: 0.22, cap: "round" });
+      lineas
+        .moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ width: 0.012 * k, color: goma, cap: "round" });
+      lineas
+        .moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ width: Math.max(1, 0.0025 * k), color: brillo, alpha: 0.55, cap: "round" });
     }
+    fondo.addChild(lineas);
+    for (const [x, y] of diamantes) diamante(x, y);
     // Las troneras se dibujan algo más chicas que su zona de captura, que
     // está corrida hacia fuera de la esquina.
     for (const p of this.mesa.pockets) {
       const c = this.px(p.center);
-      fondo.circle(c.x, c.y, p.radius * 0.85 * k).fill("#050a08");
+      const r = p.radius * 0.85 * k;
+      const t = this.textura(`tronera${cm(p.radius)}`, `${cm(r * this.densidad)}`, () =>
+        texturaTronera(r * this.densidad),
+      );
+      const s = new Sprite(t);
+      s.anchor.set(0.5);
+      s.position.set(c.x, c.y);
+      s.scale.set(1 / this.densidad);
+      fondo.addChild(s);
     }
-    this.raiz.addChild(fondo, this.marcas, this.guia, this.capaBolas, this.particulas, this.taco);
+    this.raiz.addChild(
+      fondo,
+      this.marcas,
+      this.guia,
+      this.capaSombras,
+      this.capaBolas,
+      this.particulas,
+      this.taco,
+    );
     // Las bolas se vuelven a crear con el nuevo tamaño.
     for (const c of this.bolas.values()) c.destroy({ children: true });
     this.bolas.clear();
+    for (const s of this.sombras.values()) s.destroy();
+    this.sombras.clear();
     this.alAjustar?.();
   }
 
@@ -201,56 +311,78 @@ export class VistaMesa {
 
   private crearBola(id: number): Container {
     const R = this.mesa.ballRadius * this.k;
-    const c = new Container();
-    const g = new Graphics();
     const estilo = this.opciones.estilo;
-    if (id === 0) {
-      g.circle(0, 0, R).fill(COLORES.marfil);
-      // El punto de tiza del logo.
-      g.circle(-R * 0.35, R * 0.35, R * 0.16).fill(COLORES.tiza);
-      c.addChild(g);
-    } else if (estilo !== "pool") {
-      g.circle(0, 0, R).fill(aspectoBola(id, estilo).color);
-      c.addChild(g);
-    } else {
-      const { raya, color } = aspectoBola(id, estilo);
-      g.circle(0, 0, R).fill(raya ? COLORES.marfil : color);
-      if (raya) {
-        const banda = new Graphics().rect(-R, -R * 0.55, 2 * R, R * 1.1).fill(color);
-        const mascara = new Graphics().circle(0, 0, R).fill("#ffffff");
-        banda.mask = mascara;
-        c.addChild(g, mascara, banda);
-      } else c.addChild(g);
-      const placa = new Graphics().circle(0, 0, R * 0.48).fill(COLORES.marfil);
-      const num = new Text({
-        text: String(id),
-        style: { fontFamily: FUENTES.numeros, fontSize: R * 0.62, fontWeight: "700", fill: "#111111" },
-      });
-      num.anchor.set(0.5);
-      c.addChild(placa, num);
-    }
-    const brillo = new Graphics()
-      .circle(-R * 0.35, -R * 0.4, R * 0.28)
-      .fill({ color: "#ffffff", alpha: 0.35 });
-    c.addChild(brillo);
+    const d = this.densidad;
+    const a = aspectoBola(id, estilo);
+    const pano = this.aspecto.pano;
+    const t = this.textura(
+      `bola${id}`,
+      `${estilo}${pano}${Math.round(R * d * 100)}${this.fuentesListas}`,
+      () =>
+        texturaBola(
+          {
+            color: a.color,
+            raya: a.raya,
+            numero: a.numero ? id : null,
+            punto: id === 0 ? COLORES.tiza : undefined,
+          },
+          R * d,
+          pano,
+          FUENTES.numeros,
+          COLORES.marfil,
+        ),
+    );
+    const c = new Container();
+    const s = new Sprite(t);
+    s.anchor.set(0.5);
+    s.scale.set(1 / d);
+    c.addChild(s);
     this.capaBolas.addChild(c);
     this.bolas.set(id, c);
+    const tS = this.textura("sombra", `${Math.round(R * d * 100)}`, () => texturaSombra(R * d));
+    const sombra = new Sprite(tS);
+    sombra.anchor.set(0.5);
+    this.capaSombras.addChild(sombra);
+    this.sombras.set(id, sombra);
     return c;
   }
 
   /** Coloca las bolas. Las que no están en la mesa se esconden. */
   ponerBolas(bolas: readonly { id: number; x: number; y: number; z?: number; onTable: boolean }[]): void {
     // Las bolas de otro modo de juego (que ya no existen) también se esconden.
-    for (const [id, c] of this.bolas) if (!bolas.some((b) => b.id === id)) c.visible = false;
+    for (const [id, c] of this.bolas)
+      if (!bolas.some((b) => b.id === id)) {
+        c.visible = false;
+        const s = this.sombras.get(id);
+        if (s) s.visible = false;
+      }
+    const R = this.mesa.ballRadius * this.k;
+    const { width: W, height: H } = this.mesa;
+    const giro = -this.marco.rotation;
+    // La luz de la pantalla viene de arriba a la izquierda: la sombra cae al revés.
+    const lx = -LUZ.x * 0.35 * R;
+    const ly = -LUZ.y * 0.35 * R;
+    const sx = lx * Math.cos(giro) - ly * Math.sin(giro);
+    const sy = lx * Math.sin(giro) + ly * Math.cos(giro);
     for (const b of bolas) {
       const c = this.bolas.get(b.id) ?? this.crearBola(b.id);
       c.visible = b.onTable;
       const p = this.px(b);
       c.position.set(p.x, p.y);
       // En el aire (salto) se ve más grande, como más cerca de la cámara.
-      c.scale.set(1 + Math.min(0.6, (b.z ?? 0) / (4 * this.mesa.ballRadius)));
+      const alto = Math.min(0.6, (b.z ?? 0) / (4 * this.mesa.ballRadius));
+      c.scale.set(1 + alto);
       // Las bolas no giran con la mesa: los números se leen siempre derechos.
-      c.rotation = -this.marco.rotation;
+      c.rotation = giro;
+      // Sombra: se aleja de la lámpara (centro de la mesa) y se abre al saltar.
+      const s = this.sombras.get(b.id)!;
+      s.visible = b.onTable;
+      const fx = ((b.x - W / 2) / W) * 0.5 * R;
+      const fy = ((H / 2 - b.y) / H) * 0.5 * R;
+      const lejos = 1 + alto * 3;
+      s.position.set(p.x + (sx + fx) * lejos, p.y + (sy + fy) * lejos);
+      s.scale.set((1 / this.densidad) * (1 + alto * 0.8));
+      s.alpha = 1 - alto * 0.9;
     }
   }
 
@@ -282,30 +414,33 @@ export class VistaMesa {
 
   /** El taco detrás de la blanca, más atrás cuanta más potencia. */
   dibujarTaco(blanca: PuntoMesa | null, angulo: number, potencia: number): void {
-    this.taco.clear();
+    this.taco.visible = !!blanca;
     if (!blanca) return;
     const k = this.k;
+    const d = this.densidad;
+    const largo = 1.3 * k;
+    const grueso = 0.022 * k;
+    const { fuste, mango } = this.aspecto.taco;
+    const t = this.textura("taco", `${fuste}${mango}${Math.round(largo * d)}`, () =>
+      texturaTaco(fuste, mango, COLORES.tiza, largo * d, grueso * d),
+    );
     const p = this.px(blanca);
     const dx = Math.cos(angulo);
     const dy = -Math.sin(angulo);
     const sep = (this.mesa.ballRadius + 0.01 + potencia * 0.22) * k;
-    const largo = 1.3 * k;
-    const ax = p.x - dx * sep;
-    const ay = p.y - dy * sep;
-    const bx = ax - dx * largo;
-    const by = ay - dy * largo;
-    this.taco
-      .moveTo(ax, ay)
-      .lineTo(bx, by)
-      .stroke({ width: 0.016 * k, color: this.aspecto.taco.fuste, cap: "round" });
-    this.taco
-      .moveTo(ax - dx * largo * 0.62, ay - dy * largo * 0.62)
-      .lineTo(bx, by)
-      .stroke({ width: 0.022 * k, color: this.aspecto.taco.mango, cap: "round" });
-    this.taco
-      .moveTo(ax, ay)
-      .lineTo(ax - dx * 0.012 * k, ay - dy * 0.012 * k)
-      .stroke({ width: 0.016 * k, color: COLORES.tiza });
+    const rot = Math.atan2(-dy, -dx);
+    for (const s of [this.spriteTaco, this.sombraTaco]) {
+      s.texture = t;
+      s.anchor.set(0, 0.5);
+      s.scale.set(1 / d);
+      s.rotation = rot;
+      s.position.set(p.x - dx * sep, p.y - dy * sep);
+    }
+    // La sombra del taco cae sobre el paño, corrida como la de las bolas.
+    this.sombraTaco.tint = 0x000000;
+    this.sombraTaco.alpha = 0.32;
+    this.sombraTaco.position.x += 0.012 * k;
+    this.sombraTaco.position.y += 0.016 * k;
   }
 
   /**
